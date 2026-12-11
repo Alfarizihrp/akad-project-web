@@ -125,6 +125,10 @@ interface AkadContextValue {
     password: string
   ) => Promise<{ ok: boolean; message: string; isAdmin?: boolean }>;
   logout: () => Promise<void>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<{ ok: boolean; message: string }>;
   claimLegacyAccount: (
     memberNumber: number,
     whatsapp: string,
@@ -304,6 +308,18 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
     await fetch("/api/auth/logout", { method: "POST" });
     await refreshState();
     showToast("Anda telah keluar dari akun Akad Project.");
+  };
+
+  const changePassword: AkadContextValue["changePassword"] = async (
+    currentPassword,
+    newPassword
+  ) => {
+    const data = await callAction("CHANGE_PASSWORD", {
+      currentPassword,
+      newPassword,
+    });
+    if (data.ok && data.message) showToast(data.message);
+    return { ok: Boolean(data.ok), message: data.message || "" };
   };
 
   const claimLegacyAccount: AkadContextValue["claimLegacyAccount"] = async (
@@ -498,6 +514,7 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
         refreshState,
         loginWithCredentials,
         logout,
+        changePassword,
         claimLegacyAccount,
         registerNewMember,
         requestTaaruf,

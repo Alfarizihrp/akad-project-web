@@ -13,9 +13,11 @@ import {
   Users,
   FileCheck,
   UserCog,
+  Download,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
 import { AuthGuard } from "@/components/AuthGuard";
+import { PasswordInput } from "@/components/PasswordInput";
 
 function AdminContent() {
   const {
@@ -112,39 +114,76 @@ function AdminContent() {
     showToast("List mingguan berhasil disalin! Siap ditempel ke grup WhatsApp.");
   };
 
-  const handleRealCsvImport = async () => {
+  const parsedCsvRows = useMemo(() => {
     const lines = csvText
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
-    const rows = lines
+
+    return lines
       .map((line) => {
-        const [num, gender, fullName, whatsapp, domicileCity, age, tier] = line
-          .split(",")
-          .map((x) => (x || "").trim());
+        // Mendukung koma (,), titik koma (;) dari Excel Indonesia, maupun Tab dari Google Sheets
+        const sep = line.includes("\t") ? "\t" : line.includes(";") ? ";" : ",";
+        const cols = line
+          .split(sep)
+          .map((x) => (x || "").replace(/^"|"$/g, "").trim());
+        const [rawId, rawGender, fullName, rawWa, domicileCity, rawAge, rawTier] =
+          cols;
+        const memberNumber = Number(String(rawId || "").replace(/\D/g, ""));
+        const digitsWa = String(rawWa || "").replace(/\D/g, "");
+        const gUpper = String(rawGender || "").toUpperCase();
+        const gender: "IKHWAN" | "AKHWAT" =
+          gUpper.includes("AKH") || gUpper === "A" || gUpper === "P" || gUpper === "W"
+            ? "AKHWAT"
+            : "IKHWAN";
         return {
-          memberNumber: Number(num),
-          gender: (gender?.toUpperCase() === "AKHWAT" ? "AKHWAT" : "IKHWAN") as
-            | "IKHWAN"
-            | "AKHWAT",
-          fullName: fullName || `Member ${num}`,
-          whatsapp: whatsapp || "",
+          memberNumber,
+          gender,
+          fullName: fullName || `Member ${memberNumber}`,
+          whatsapp: digitsWa,
           domicileCity: domicileCity || "-",
-          age: Number(age) || 25,
-          tier: (tier?.toUpperCase() === "PREMIUM" ? "PREMIUM" : "REGULER") as
-            | "REGULER"
-            | "PREMIUM",
+          age: Number(String(rawAge || "").replace(/\D/g, "")) || 25,
+          tier: (String(rawTier || "").toUpperCase().includes("PREM")
+            ? "PREMIUM"
+            : "REGULER") as "REGULER" | "PREMIUM",
         };
       })
-      .filter((r) => r.memberNumber > 0 && r.whatsapp.length >= 10);
+      .filter((r) => r.memberNumber > 0 && r.whatsapp.length >= 9);
+  }, [csvText]);
 
-    if (rows.length === 0) {
+  const handleCsvFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCsvText(String(reader.result || ""));
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDownloadCsvTemplate = () => {
+    const sample = [
+      "NoID,Gender,Nama,NoWA,Kota,Usia,Tier",
+      "1661,AKHWAT,Nama Akhwat,081234561661,Sekayu,26,REGULER",
+      "1326,IKHWAN,Nama Ikhwan,081234561326,Padang,28,PREMIUM",
+    ].join("\n");
+    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "template_migrasi_akad_project.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleRealCsvImport = async () => {
+    if (parsedCsvRows.length === 0) {
       showToast(
-        "Format CSV belum valid. Gunakan: NoID,IKHWAN/AKHWAT,Nama,NoWA,Kota,Usia,REGULER/PREMIUM"
+        "Belum ada baris CSV valid. Format: NoID,IKHWAN/AKHWAT,Nama,NoWA(min 9 digit),Kota,Usia,REGULER/PREMIUM"
       );
       return;
     }
-    await importLegacyCsv(rows);
+    await importLegacyCsv(parsedCsvRows);
     setCsvText("");
   };
 
@@ -616,14 +655,12 @@ function AdminContent() {
                   <label className="mb-1 block font-semibold text-stone-700">
                     Kata Sandi Awal (Min. 6 karakter)
                   </label>
-                  <input
-                    type="password"
+                  <PasswordInput
                     required
                     minLength={6}
                     value={adminPass}
-                    onChange={(e) => setAdminPass(e.target.value)}
+                    onChange={setAdminPass}
                     placeholder="Kata sandi login admin"
-                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <button
@@ -682,23 +719,55 @@ function AdminContent() {
               Bulk Import Member Lama (CSV)
             </h2>
             <p className="text-xs leading-relaxed text-stone-600">
-              Tempel daftar member lama (1 baris per member) dengan format:{" "}
+              Unggah file <code>.csv</code> atau tempel langsung dari
+              Excel/Google Sheets (mendukung pemisah koma <code>,</code>, titik
+              koma <code>;</code>, dan Tab). Format:{" "}
               <code>NoID,IKHWAN/AKHWAT,Nama,NoWA,Kota,Usia,REGULER/PREMIUM</code>
             </p>
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#e6dff0] bg-[#f5f2f9] px-3.5 py-2 text-xs font-semibold text-[#5b3e82] hover:bg-purple-100">
+                <Upload className="h-3.5 w-3.5" />
+                Pilih File .CSV
+                <input
+                  type="file"
+                  accept=".csv,.txt"
+                  className="hidden"
+                  onChange={handleCsvFileUpload}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleDownloadCsvTemplate}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh Template CSV
+              </button>
+            </div>
             <textarea
               rows={5}
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
-              placeholder={"1343,IKHWAN,Nama Member,0812xxxxxxxx,Bekasi,25,PREMIUM\n1752,AKHWAT,Nama Member,0813xxxxxxxx,Jakarta,24,REGULER"}
+              placeholder={"1661,AKHWAT,Nama Member,0812xxxxxxxx,Sekayu,26,REGULER\n1326,IKHWAN,Nama Member,0813xxxxxxxx,Padang,28,PREMIUM"}
               className="w-full rounded-xl border border-stone-300 bg-[#f5f2f9] p-3 font-mono text-xs"
             />
-            <button
-              onClick={handleRealCsvImport}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5b3e82] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#482f69]"
-            >
-              <Upload className="h-4 w-4" />
-              Impor ke Database Supabase
-            </button>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-stone-500">
+                Terdeteksi{" "}
+                <strong className="text-[#5b3e82]">
+                  {parsedCsvRows.length} baris valid
+                </strong>{" "}
+                siap impor.
+              </span>
+              <button
+                onClick={handleRealCsvImport}
+                disabled={parsedCsvRows.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#5b3e82] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#482f69] disabled:opacity-40"
+              >
+                <Upload className="h-4 w-4" />
+                Impor ke Database Supabase
+              </button>
+            </div>
           </section>
 
           <section className="space-y-4 rounded-3xl border border-[#e6dff0] bg-white p-6">

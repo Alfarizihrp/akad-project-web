@@ -5,6 +5,7 @@ import {
   getSessionMemberId,
   hashPassword,
   normalizeWhatsapp,
+  verifyPassword,
 } from "@/lib/auth-session";
 
 const CONTACT_REGEX =
@@ -248,6 +249,40 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: true,
           message: "Bukti transfer dikirim! Menunggu verifikasi Admin.",
+        });
+      }
+
+      case "CHANGE_PASSWORD": {
+        const oldPass = String(payload.currentPassword || "");
+        const newPass = String(payload.newPassword || "");
+        if (!oldPass || !newPass) {
+          return NextResponse.json({
+            ok: false,
+            message: "Mohon isi kata sandi lama dan kata sandi baru.",
+          });
+        }
+        if (newPass.length < 6) {
+          return NextResponse.json({
+            ok: false,
+            message: "Kata sandi baru minimal 6 karakter.",
+          });
+        }
+        if (!me.password_hash || !verifyPassword(oldPass, me.password_hash)) {
+          return NextResponse.json(
+            { ok: false, message: "Kata sandi lama tidak sesuai." },
+            { status: 400 }
+          );
+        }
+        await supabase
+          .from("members")
+          .update({
+            password_hash: hashPassword(newPass),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", me.id);
+        return NextResponse.json({
+          ok: true,
+          message: "Alhamdulillah, kata sandi berhasil diperbarui!",
         });
       }
 

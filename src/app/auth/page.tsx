@@ -14,6 +14,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
+import { PasswordInput } from "@/components/PasswordInput";
 import { PERTANYAAN_SELEKSI_AP, SYARAT_DAFTAR_AP } from "@/lib/seed";
 import { Gender, MarriageTrack } from "@/types/akad";
 
@@ -542,14 +543,13 @@ function AuthPageContent() {
                     placeholder="Nomor WhatsApp Pribadi Aktif (08xx)"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
-                  <input
-                    type="password"
+                  <PasswordInput
                     required
                     minLength={6}
                     value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
+                    onChange={setRegPassword}
                     placeholder="Buat Kata Sandi Login (min. 6 karakter)"
-                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs focus:border-[#5b3e82] focus:outline-none"
                   />
                   <input
                     value={customMemberNumber}
@@ -953,14 +953,12 @@ function AuthPageContent() {
               <label className="mb-1.5 block text-xs font-semibold text-stone-700">
                 Buat Kata Sandi Baru (Min. 6 karakter)
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={6}
                 value={legacyPassword}
-                onChange={(e) => setLegacyPassword(e.target.value)}
+                onChange={setLegacyPassword}
                 placeholder="Kata sandi untuk login selanjutnya"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
@@ -1016,13 +1014,11 @@ function AuthPageContent() {
               <label className="mb-1 block text-xs font-semibold text-stone-700">
                 Kata Sandi
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
+                onChange={setLoginPassword}
                 placeholder="Masukkan kata sandi akun Anda"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-[#5b3e82] focus:outline-none"
               />
             </div>
 
