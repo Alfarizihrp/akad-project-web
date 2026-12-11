@@ -47,6 +47,7 @@ export interface RegisterMemberInput {
 }
 
 interface AkadContextValue {
+  isAuthenticated: boolean;
   members: MemberProfile[];
   currentUser: MemberProfile;
   sessions: TaarufSession[];
@@ -60,6 +61,11 @@ interface AkadContextValue {
   showToast: (msg: string) => void;
 
   // Auth & Demo Role Switch
+  loginWithCredentials: (
+    identifier: string,
+    password: string
+  ) => { ok: boolean; message: string; isAdmin?: boolean };
+  logout: () => void;
   switchUserById: (memberId: string) => void;
   claimLegacyAccount: (
     memberNumber: number,
@@ -133,6 +139,7 @@ const CONTACT_REGEX =
   /(\+62|628|08)[0-9\-\s]{7,14}|@[a-zA-Z0-9_.]{3,}|wa\.me|t\.me|instagram\.com/i;
 
 export function AkadProvider({ children }: { children: React.ReactNode }) {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [members, setMembers] = useState<MemberProfile[]>(INITIAL_MEMBERS);
   const [currentUserId, setCurrentUserId] = useState<string>("mem-1343");
   const [sessions, setSessions] = useState<TaarufSession[]>(INITIAL_SESSIONS);
@@ -159,11 +166,56 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
     return members.find((m) => m.id === currentUserId) ?? members[0];
   }, [members, currentUserId]);
 
+  const loginWithCredentials = (identifier: string, password: string) => {
+    const clean = identifier.trim().toLowerCase();
+    const digits = clean.replace(/\D/g, "").replace(/^0/, "62");
+    if (!clean || !password.trim()) {
+      return { ok: false, message: "Mohon isi No. ID / Nomor WA dan kata sandi." };
+    }
+    const found = members.find((m) => {
+      if (m.claimStatus === "BLACKLISTED") return false;
+      const matchId =
+        String(m.memberNumber) === clean.replace(/\D/g, "") ||
+        m.displayCode.toLowerCase() === clean;
+      const matchWa = digits.length >= 9 && m.whatsapp === digits;
+      const matchAdmin = clean === "admin" && m.role === "SUPER_ADMIN";
+      return matchId || matchWa || matchAdmin;
+    });
+    if (!found) {
+      return {
+        ok: false,
+        message:
+          "Akun tidak ditemukan. Gunakan No. ID (misal 1343) atau nomor WA terdaftar.",
+      };
+    }
+    if (found.claimStatus === "UNCLAIMED") {
+      return {
+        ok: false,
+        message:
+          "No. ID ini belum diaktivasi. Silakan gunakan tab 'Aktivasi No. ID Lama'.",
+      };
+    }
+    setCurrentUserId(found.id);
+    setIsAuthenticated(true);
+    showToast(`Ahlan wa sahlan, ${found.displayCode}.`);
+    return {
+      ok: true,
+      message: "Berhasil masuk.",
+      isAdmin: found.role !== "MEMBER",
+    };
+  };
+
+  const logout = () => {
+    setIsAuthenticated(false);
+    showToast("Anda telah keluar dari akun Akad Project.");
+  };
+
   const switchUserById = (memberId: string) => {
     setCurrentUserId(memberId);
+    setIsAuthenticated(true);
     const found = members.find((m) => m.id === memberId);
     if (found) {
-      showToast(`Beralih akun ke ${found.displayCode} (${found.tier})`);
+      showToast(`Masuk sebagai ${found.displayCode} (${found.tier})`);
     }
   };
 
@@ -185,6 +237,7 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
       )
     );
     setCurrentUserId(found.id);
+    setIsAuthenticated(true);
     showToast(`Alhamdulillah! Akun lama ${found.displayCode} berhasil diaktifkan.`);
     return {
       ok: true,
@@ -251,6 +304,7 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
       ...prev,
     ]);
     setCurrentUserId(newId);
+    setIsAuthenticated(true);
     showToast(
       `Pendaftaran & 15 jawaban seleksi diterima! No. ID Anda: ${displayCode} (Member Reguler).`
     );
@@ -758,6 +812,7 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
   return (
     <AkadContext.Provider
       value={{
+        isAuthenticated,
         members,
         currentUser,
         sessions,
@@ -769,6 +824,8 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
         blacklistedCodes,
         toast,
         showToast,
+        loginWithCredentials,
+        logout,
         switchUserById,
         claimLegacyAccount,
         registerNewMember,

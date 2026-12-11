@@ -19,6 +19,7 @@ import {
   FileText,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
+import { AuthGuard } from "@/components/AuthGuard";
 import { MemberProfile } from "@/types/akad";
 
 function KatalogContent() {
@@ -454,14 +455,16 @@ function KatalogContent() {
 
 export default function KatalogPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-[#e6dff0] bg-white p-8 text-center text-sm text-stone-500">
-          Memuat katalog profil...
-        </div>
-      }
-    >
-      <KatalogContent />
-    </Suspense>
+    <AuthGuard>
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-[#e6dff0] bg-white p-8 text-center text-sm text-stone-500">
+            Memuat katalog profil...
+          </div>
+        }
+      >
+        <KatalogContent />
+      </Suspense>
+    </AuthGuard>
   );
 }

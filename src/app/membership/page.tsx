@@ -13,6 +13,7 @@ import {
   Lock,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
+import { AuthGuard } from "@/components/AuthGuard";
 import { PaymentKind } from "@/types/akad";
 
 const PREMIUM_PLANS: { kind: PaymentKind; name: string; price: number; duration: string; badge?: string }[] = [
@@ -28,7 +29,7 @@ const USTADZ_SLOTS = [
   "Rabu, 16 Des 2026 • 20:00 WIB (Sesi Fiqih Rumah Tangga)",
 ];
 
-export default function MembershipPage() {
+function MembershipContent() {
   const {
     currentUser,
     bankAccount,
@@ -424,5 +425,13 @@ export default function MembershipPage() {
         )}
       </section>
     </div>
+  );
+}
+
+export default function MembershipPage() {
+  return (
+    <AuthGuard>
+      <MembershipContent />
+    </AuthGuard>
   );
 }

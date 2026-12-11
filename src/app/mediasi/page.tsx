@@ -15,6 +15,7 @@ import {
   Home,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
+import { AuthGuard } from "@/components/AuthGuard";
 import { SOP_TAARUF_RINGKAS } from "@/lib/seed";
 
 const QUESTION_CATEGORIES = [
@@ -32,7 +33,7 @@ const ADAB_CLOSING_REASONS = [
   "Pertimbangan dan masukan dari orang tua / wali.",
 ];
 
-export default function MediasiPage() {
+function MediasiContent() {
   const {
     currentUser,
     sessions,
@@ -539,5 +540,13 @@ export default function MediasiPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function MediasiPage() {
+  return (
+    <AuthGuard>
+      <MediasiContent />
+    </AuthGuard>
   );
 }

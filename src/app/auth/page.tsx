@@ -1,7 +1,7 @@
 ﻿"use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   KeyRound,
   UserPlus,
@@ -17,11 +17,31 @@ import { useAkad } from "@/context/AkadContext";
 import { PERTANYAAN_SELEKSI_AP, SYARAT_DAFTAR_AP } from "@/lib/seed";
 import { Gender, MarriageTrack } from "@/types/akad";
 
-export default function AuthPage() {
+function AuthPageContent() {
   const router = useRouter();
-  const { claimLegacyAccount, registerNewMember, switchUserById } = useAkad();
-  const [tab, setTab] = useState<"claim" | "register" | "login">("register");
+  const searchParams = useSearchParams();
+  const initialTabParam = searchParams.get("tab");
+  const defaultTab: "login" | "claim" | "register" =
+    initialTabParam === "register"
+      ? "register"
+      : initialTabParam === "claim"
+        ? "claim"
+        : "login";
+
+  const {
+    loginWithCredentials,
+    claimLegacyAccount,
+    registerNewMember,
+    switchUserById,
+  } = useAkad();
+  const [tab, setTab] = useState<"claim" | "register" | "login">(defaultTab);
   const [regStep, setRegStep] = useState<1 | 2 | 3>(1);
+
+  // State Login Resmi
+  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [showDemoQuick, setShowDemoQuick] = useState(false);
 
   // State Klaim Akun Lama
   const [legacyId, setLegacyId] = useState("1290");
@@ -85,6 +105,17 @@ export default function AuthPage() {
   const [fiveStrengths, setFiveStrengths] = useState("");
   const [weaknesses, setWeaknesses] = useState("");
   const [additionalNotes, setAdditionalNotes] = useState("");
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = loginWithCredentials(loginIdentifier, loginPassword);
+    if (!res.ok) {
+      setLoginError(res.message);
+      return;
+    }
+    setLoginError(null);
+    router.push(res.isAdmin ? "/admin" : "/katalog");
+  };
 
   const handleClaim = (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,9 +208,9 @@ export default function AuthPage() {
       {/* Tabs */}
       <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#e6dff0] bg-white p-1.5">
         {[
-          { id: "register" as const, label: "Daftar Baru (3 Tahap)", icon: UserPlus },
+          { id: "login" as const, label: "Masuk Member", icon: LogIn },
           { id: "claim" as const, label: "Aktivasi No. ID Lama", icon: KeyRound },
-          { id: "login" as const, label: "Login Demo", icon: LogIn },
+          { id: "register" as const, label: "Daftar Baru (3 Tahap)", icon: UserPlus },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -777,53 +808,128 @@ export default function AuthPage() {
         </form>
       )}
 
-      {/* TAB 3: Login Demo */}
+      {/* TAB 3: Masuk Member Resmi (+ Preview Uji Coba Tersembunyi) */}
       {tab === "login" && (
-        <div className="space-y-4 rounded-3xl border border-[#e6dff0] bg-white p-6 shadow-xs sm:p-8">
-          <div className="flex items-center gap-2 text-sm font-bold text-stone-900">
-            <ShieldCheck className="h-5 w-5 text-[#5b3e82]" />
-            Pilih Akun Demo untuk Menguji Alur
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              {
-                id: "mem-1343",
-                title: "I 1343 — Ikhwan PREMIUM",
-                desc: "Ajukan ta'aruf 3×/hari, lihat CV 5 bagian & foto",
-              },
-              {
-                id: "mem-1402",
-                title: "I 1402 — Ikhwan REGULER",
-                desc: "Tombol ajukan terkunci + CTA Upgrade",
-              },
-              {
-                id: "mem-1752",
-                title: "A 1752 — Akhwat REGULER",
-                desc: "Aktif di ruang mediasi I 1343 × A 1752",
-              },
-              {
-                id: "admin-ap",
-                title: "ADMIN AP — Pengelola",
-                desc: "Review 15 seleksi, list mingguan, strike 3×, CSV",
-              },
-            ].map((acc) => (
-              <button
-                key={acc.id}
-                onClick={() => {
-                  switchUserById(acc.id);
-                  router.push(acc.id === "admin-ap" ? "/admin" : "/katalog");
-                }}
-                className="rounded-2xl border border-stone-200 p-4 text-left transition hover:border-[#5b3e82] hover:bg-purple-50/40"
-              >
-                <div className="text-sm font-bold text-[#5b3e82]">
-                  {acc.title}
-                </div>
-                <div className="mt-1 text-xs text-stone-600">{acc.desc}</div>
-              </button>
-            ))}
+        <div className="space-y-5 rounded-3xl border border-[#e6dff0] bg-white p-6 shadow-xs sm:p-8">
+          <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-stone-900">
+              <ShieldCheck className="h-5 w-5 text-[#5b3e82]" />
+              Masuk ke Akun Member Akad Project
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-stone-700">
+                No. ID Akad Project atau Nomor WhatsApp
+              </label>
+              <input
+                type="text"
+                required
+                value={loginIdentifier}
+                onChange={(e) => setLoginIdentifier(e.target.value)}
+                placeholder="Contoh: 1343, I 1343, atau 081234561343"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-[#5b3e82] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-stone-700">
+                Kata Sandi
+              </label>
+              <input
+                type="password"
+                required
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Masukkan kata sandi akun Anda"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-[#5b3e82] focus:outline-none"
+              />
+            </div>
+
+            {loginError && (
+              <div className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-800">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{loginError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#5b3e82] py-3 text-sm font-semibold text-white transition hover:bg-[#482f69]"
+            >
+              Masuk
+            </button>
+          </form>
+
+          {/* Toggle tersembunyi untuk uji coba tim AP */}
+          <div className="border-t border-stone-100 pt-4 text-center">
+            <button
+              type="button"
+              onClick={() => setShowDemoQuick((v) => !v)}
+              className="text-xs font-semibold text-[#6f5d87] underline hover:text-[#5b3e82]"
+            >
+              {showDemoQuick
+                ? "Sembunyikan Mode Uji Coba Tim AP"
+                : "Mode Preview / Uji Coba Tim AP"}
+            </button>
+
+            {showDemoQuick && (
+              <div className="mt-4 grid gap-2.5 text-left sm:grid-cols-2">
+                {[
+                  {
+                    id: "mem-1343",
+                    title: "I 1343 — Ikhwan PREMIUM",
+                    desc: "Ajukan ta'aruf 3×/hari, lihat CV 5 bagian & foto",
+                  },
+                  {
+                    id: "mem-1402",
+                    title: "I 1402 — Ikhwan REGULER",
+                    desc: "Tombol ajukan terkunci + CTA Upgrade",
+                  },
+                  {
+                    id: "mem-1752",
+                    title: "A 1752 — Akhwat REGULER",
+                    desc: "Aktif di ruang mediasi I 1343 × A 1752",
+                  },
+                  {
+                    id: "admin-ap",
+                    title: "ADMIN AP — Pengelola",
+                    desc: "Review 15 seleksi, list mingguan, strike 3×, CSV",
+                  },
+                ].map((acc) => (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    onClick={() => {
+                      switchUserById(acc.id);
+                      router.push(acc.id === "admin-ap" ? "/admin" : "/katalog");
+                    }}
+                    className="rounded-xl border border-[#e6dff0] bg-[#f5f2f9] p-3 transition hover:border-[#5b3e82]"
+                  >
+                    <div className="text-xs font-bold text-[#5b3e82]">
+                      {acc.title}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-stone-600">
+                      {acc.desc}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-md rounded-2xl border border-[#e6dff0] bg-white p-8 text-center text-sm text-stone-500">
+          Memuat gerbang masuk...
+        </div>
+      }
+    >
+      <AuthPageContent />
+    </Suspense>
   );
 }

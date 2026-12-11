@@ -14,8 +14,9 @@ import {
   FileCheck,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
+import { AuthGuard } from "@/components/AuthGuard";
 
-export default function AdminPage() {
+function AdminContent() {
   const {
     members,
     sessions,
@@ -553,5 +554,13 @@ export default function AdminPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <AuthGuard requireAdmin>
+      <AdminContent />
+    </AuthGuard>
   );
 }

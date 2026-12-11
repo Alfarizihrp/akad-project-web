@@ -7,26 +7,22 @@ import {
   ShieldCheck,
   Search,
   Lock,
-  Users,
   Clock,
   ArrowRight,
-  Crown,
   KeyRound,
   BookOpenCheck,
+  LogIn,
+  UserPlus,
+  Users,
+  MessageSquareLock,
+  Crown,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
 
 export default function HomePage() {
   const router = useRouter();
-  const { members, sessions } = useAkad();
+  const { isAuthenticated, currentUser, sessions } = useAkad();
   const [quickId, setQuickId] = useState("");
-
-  const availableIkhwan = members.filter(
-    (m) => m.role === "MEMBER" && m.gender === "IKHWAN" && m.availability === "TERSEDIA"
-  ).length;
-  const availableAkhwat = members.filter(
-    (m) => m.role === "MEMBER" && m.gender === "AKHWAT" && m.availability === "TERSEDIA"
-  ).length;
 
   const handleQuickSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,234 +32,218 @@ export default function HomePage() {
     );
   };
 
-  return (
-    <div className="space-y-12">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#e6dff0] bg-gradient-to-br from-[#482f69] via-[#5b3e82] to-[#8e73b3] px-6 py-12 text-white shadow-sm sm:px-12 sm:py-16">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-medium text-purple-100">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Wadah Web Resmi Ekosistem Instagram @akadprojectid
-            </div>
-            <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
-              Ta&apos;aruf Terstruktur di Atas{" "}
-              <span className="text-purple-200">Manhaj Salaf</span>, Tanpa Khalwat.
-            </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-purple-100/90 sm:text-base">
-            Menggantikan rekap list mingguan manual dan pembuatan grup chat satu
-            per satu. Temukan calon pasangan sesuai kriteria syar&apos;i, ajukan
-            ta&apos;aruf secara terhormat, dan jalani mediasi 7 hari dengan
-            pendampingan Admin serta Wali.
-          </p>
-
-          {/* Pencarian Cepat No. ID dari Instagram */}
-          <form
-            onSubmit={handleQuickSearch}
-            className="flex flex-col gap-2.5 pt-2 sm:flex-row"
-          >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input
-                type="text"
-                value={quickId}
-                onChange={(e) => setQuickId(e.target.value)}
-                placeholder="Cari No. ID dari IG @akadprojectid (misal: 1752 atau A 1752)..."
-                className="w-full rounded-xl bg-white py-3 pl-10 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-300"
+  /* =========================================================================
+     TAMPILAN SEBELUM LOGIN (CLOSED PRIVATE GATE)
+     Tidak menampilkan data member, statistik internal, pencarian ID, maupun
+     cuplikan katalog agar privasi komunitas @akadprojectid terjaga penuh.
+     ========================================================================= */
+  if (!isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-10 py-4">
+        {/* Gerbang Privat Utama */}
+        <section className="relative overflow-hidden rounded-3xl border border-[#e6dff0] bg-gradient-to-br from-[#482f69] via-[#5b3e82] to-[#8e73b3] px-6 py-12 text-center text-white shadow-sm sm:px-12 sm:py-16">
+          <div className="mx-auto flex max-w-2xl flex-col items-center space-y-6">
+            <div className="rounded-full bg-white/15 p-2 shadow-xl ring-2 ring-white/25 backdrop-blur-xs">
+              <img
+                src="/akad-logo.jpg"
+                alt="Logo Resmi Akad Project"
+                className="h-28 w-28 rounded-full object-cover shadow-md sm:h-32 sm:w-32"
               />
             </div>
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8e73b3] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#765a9c]"
-            >
-              Cari Profil
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </form>
 
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              href="/auth?tab=claim"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
-            >
-              <KeyRound className="h-4 w-4 text-amber-300" />
-              Member Lama? Aktivasi No. ID Anda
-            </Link>
-            <Link
-              href="/auth?tab=register"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#5b3e82] transition hover:bg-stone-100"
-            >
-              Daftar Member Baru
-            </Link>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-2 rounded-xl border border-purple-200/40 px-4 py-2.5 text-xs font-semibold text-purple-100 transition hover:bg-white/10"
-            >
-              Coba Generator List Mingguan (Admin)
-            </Link>
-          </div>
-        </div>
-        <div className="hidden shrink-0 lg:flex lg:flex-col lg:items-center lg:gap-3">
-          <div className="rounded-full bg-white/15 p-2.5 shadow-xl ring-1 ring-white/25 backdrop-blur-xs">
-            <img
-              src="/akad-logo.jpg"
-              alt="Logo Resmi Akad Project"
-              className="h-44 w-44 rounded-full object-cover shadow-md"
-            />
-          </div>
-          <span className="text-xs font-semibold tracking-widest text-purple-100/90">
-            @AKADPROJECTID
-          </span>
-        </div>
-        </div>
-      </section>
-
-      {/* Statistik Ringkas Real-Time */}
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {[
-          {
-            label: "Ikhwan Siap Ta'aruf",
-            value: `${availableIkhwan} Profil`,
-            sub: "Status real-time",
-          },
-          {
-            label: "Akhwat Siap Ta'aruf",
-            value: `${availableAkhwat} Profil`,
-            sub: "Terverifikasi Admin",
-          },
-          {
-            label: "Ruang Mediasi Aktif",
-            value: `${sessions.length} Sesi`,
-            sub: "Batas maks. 7 hari",
-          },
-          {
-            label: "Standar No. ID AP",
-            value: "I 1343 × A 1752",
-            sub: "Migrasi ID lama aman",
-          },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-2xl border border-[#e6dff0] bg-white p-4 shadow-xs"
-          >
-            <div className="text-xs font-medium text-stone-500">
-              {stat.label}
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-medium text-purple-100">
+              <Lock className="h-3.5 w-3.5" />
+              Portal Privat Khusus Member Terverifikasi • @akadprojectid
             </div>
-            <div className="mt-1 text-xl font-bold text-[#5b3e82]">
-              {stat.value}
-            </div>
-            <div className="mt-0.5 text-[11px] text-stone-400">{stat.sub}</div>
-          </div>
-        ))}
-      </section>
 
-      {/* 3 Pilar Syar'i */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-stone-900">
-            Prinsip Syar&apos;i Akad Project
-          </h2>
-          <span className="text-xs font-medium text-stone-500">
-            Bukan Aplikasi Kencan • Sesuai SOP Resmi AP
-          </span>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#e6dff0] bg-white p-6">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              Ta&apos;aruf Amanah di Atas{" "}
+              <span className="text-purple-200">Manhaj Salaf</span>
+            </h1>
+
+            <p className="max-w-xl text-sm leading-relaxed text-purple-100/90">
+              Demi menjaga kehormatan dan kerahasiaan data peserta, seluruh
+              katalog CV dan ruang mediasi hanya dapat diakses oleh member resmi
+              yang telah lolos seleksi Admin Akad Project.
+            </p>
+
+            {/* 3 Pintu Masuk */}
+            <div className="flex w-full max-w-xl flex-col gap-3 pt-2 sm:flex-row sm:justify-center">
+              <Link
+                href="/auth?tab=login"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#5b3e82] shadow-sm transition hover:bg-purple-50"
+              >
+                <LogIn className="h-4 w-4" />
+                Masuk Member
+              </Link>
+              <Link
+                href="/auth?tab=claim"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+              >
+                <KeyRound className="h-4 w-4 text-purple-200" />
+                Aktivasi No. ID Lama
+              </Link>
+              <Link
+                href="/auth?tab=register"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#352052]/80 px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-[#352052]"
+              >
+                <UserPlus className="h-4 w-4" />
+                Daftar Baru
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 3 Prinsip Syar'i (Informasi Publik Aman Tanpa Data Member) */}
+        <section className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-[#e6dff0] bg-white p-5">
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-[#5b3e82]">
               <Lock className="h-5 w-5" />
             </div>
-            <h3 className="font-bold text-stone-900">
-              Zero-Khalwat & Anti-Bocor Kontak
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-stone-600">
-              Nomor WA pribadi disembunyikan penuh. Seluruh tanya jawab berjalan
-              di Ruang Mediasi web didampingi Admin dengan filter otomatis
-              pemblokir kontak pribadi.
+            <h2 className="text-sm font-bold text-stone-900">
+              Privasi Tertutup & Zero-Khalwat
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+              Data CV dan kontak tidak pernah terbuka untuk publik. Seluruh
+              komunikasi ta&apos;aruf dimediasi Admin tanpa mengekspos nomor WA.
             </p>
           </div>
-          <div className="rounded-2xl border border-[#e6dff0] bg-white p-6">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-[#8e73b3]">
-              <Clock className="h-5 w-5" />
-            </div>
-            <h3 className="font-bold text-stone-900">
-              Terstruktur & Batas Waktu 7 Hari
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-stone-600">
-              Menggunakan rangkuman pertanyaan penting bebas basa-basi dengan
-              batas 7 hari untuk memutuskan lanjut <em>Nazhor</em> bersama Wali
-              atau selesai dengan adab.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#e6dff0] bg-white p-6">
+          <div className="rounded-2xl border border-[#e6dff0] bg-white p-5">
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-[#5b3e82]">
               <BookOpenCheck className="h-5 w-5" />
             </div>
-            <h3 className="font-bold text-stone-900">
-              Isolasi Gender & Transparansi Jalur
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-stone-600">
-              Ikhwan hanya melihat katalog Akhwat dan sebaliknya. Jalur Monogami
-              dan Poligami dipisah secara eksplisit agar hanya mempertemukan
-              pihak yang sepakat sejak awal.
+            <h2 className="text-sm font-bold text-stone-900">
+              Seleksi Manhaj & Isolasi Gender
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+              Setiap pendaftar melewati 11 syarat dan 15 pertanyaan seleksi
+              manhaj. Ikhwan hanya dapat melihat katalog Akhwat dan sebaliknya.
             </p>
+          </div>
+          <div className="rounded-2xl border border-[#e6dff0] bg-white p-5">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-[#5b3e82]">
+              <Clock className="h-5 w-5" />
+            </div>
+            <h2 className="text-sm font-bold text-stone-900">
+              Terstruktur 7 Hari Menuju Nazhor
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+              Proses ta&apos;aruf dibatasi maksimal 7 hari dengan fokus
+              pertanyaan penting menuju <em>Nazhor</em> bersama Wali dan{" "}
+              <em>Khitbah</em>.
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  /* =========================================================================
+     TAMPILAN SETELAH LOGIN (DASHBOARD MEMBER / ADMIN)
+     ========================================================================= */
+  const myActiveSessions = sessions.filter(
+    (s) =>
+      s.status !== "CLOSED_ADAB" &&
+      (currentUser.role !== "MEMBER" ||
+        s.ikhwanId === currentUser.id ||
+        s.akhwatId === currentUser.id)
+  ).length;
+
+  return (
+    <div className="space-y-8">
+      <section className="relative overflow-hidden rounded-3xl border border-[#e6dff0] bg-gradient-to-br from-[#482f69] via-[#5b3e82] to-[#8e73b3] px-6 py-10 text-white shadow-sm sm:px-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-purple-100">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Ahlan wa Sahlan, {currentUser.displayCode} ({currentUser.tier})
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
+              Dashboard Ta&apos;aruf Akad Project
+            </h1>
+            <p className="text-sm text-purple-100/90">
+              Cari No. ID dari postingan <strong>@akadprojectid</strong> atau
+              list pekanan grup untuk langsung melihat CV 5 Bagian.
+            </p>
+
+            <form
+              onSubmit={handleQuickSearch}
+              className="flex flex-col gap-2.5 pt-1 sm:flex-row"
+            >
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                <input
+                  type="text"
+                  value={quickId}
+                  onChange={(e) => setQuickId(e.target.value)}
+                  placeholder="Ketik No. ID (misal: 1752 atau A 1752)..."
+                  className="w-full rounded-xl bg-white py-2.5 pl-10 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#352052] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#24143b]"
+              >
+                Cari Profil
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+
+          <div className="hidden shrink-0 lg:flex lg:flex-col lg:items-center lg:gap-2">
+            <img
+              src="/akad-logo.jpg"
+              alt="Logo Akad Project"
+              className="h-32 w-32 rounded-full border-2 border-white/30 object-cover shadow-lg"
+            />
           </div>
         </div>
       </section>
 
-      {/* Ringkasan Paket Reguler vs Premium */}
-      <section className="rounded-3xl border border-[#e6dff0] bg-white p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#8e73b3]">
-              <Crown className="h-4 w-4" /> Maklumat Pendaftaran & Membership
-            </div>
-            <h2 className="mt-1 text-xl font-bold text-stone-900">
-              Member Reguler vs Member PREMIUM
-            </h2>
-            <p className="mt-1 text-sm text-stone-600">
-              Biaya posting CV di IG <strong>@akadprojectid</strong> sebesar{" "}
-              <strong>Rp25.000</strong> adalah layanan terpisah (berlaku untuk
-              Reguler & Premium).
-            </p>
+      {/* Shortcut Kartu Dashboard */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        <Link
+          href="/katalog"
+          className="rounded-2xl border border-[#e6dff0] bg-white p-5 transition hover:border-[#5b3e82]"
+        >
+          <Users className="h-5 w-5 text-[#5b3e82]" />
+          <div className="mt-3 text-sm font-bold text-stone-900">
+            Katalog Profil Anonim
           </div>
-          <Link
-            href="/membership"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5b3e82] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#482f69]"
-          >
-            Lihat Paket & Pembayaran
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+          <p className="mt-1 text-xs text-stone-600">
+            Lihat daftar peserta berstatus Tersedia lengkap dengan CV 5 Bagian.
+          </p>
+        </Link>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-5">
-            <div className="text-sm font-bold text-stone-900">
-              Member Reguler (Gratis)
-            </div>
-            <ul className="mt-3 space-y-2 text-sm text-stone-600">
-              <li>• Terdaftar resmi & mendapat No. ID AP</li>
-              <li>• Dapat menerima pengajuan ta&apos;aruf dari member lain</li>
-              <li>• Belum dapat mengajukan ta&apos;aruf</li>
-              <li>• Fasilitasi nazhor online: infaq min. Rp10.000</li>
-            </ul>
+        <Link
+          href="/mediasi"
+          className="rounded-2xl border border-[#e6dff0] bg-white p-5 transition hover:border-[#5b3e82]"
+        >
+          <MessageSquareLock className="h-5 w-5 text-[#5b3e82]" />
+          <div className="mt-3 text-sm font-bold text-stone-900">
+            Ruang Mediasi ({myActiveSessions} Aktif)
           </div>
-          <div className="rounded-2xl border border-amber-300/60 bg-amber-50/40 p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-[#5b3e82]">
-                Member PREMIUM (Mulai Rp50.000 / Minggu)
-              </span>
-              <span className="rounded-full bg-[#8e73b3] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                Prioritas Admin
-              </span>
-            </div>
-            <ul className="mt-3 space-y-2 text-sm text-stone-700">
-              <li>• Ajukan ta&apos;aruf hingga <strong>3× sehari</strong> & multi-ta&apos;aruf bersamaan</li>
-              <li>• Akses lihat foto sebelum ta&apos;aruf (ber-watermark)</li>
-              <li>• Fasilitasi nazhor online (VC) sebelum ta&apos;aruf (Gratis)</li>
-              <li>• Bebas konsultasi Admin & jadwal konsultasi Ustadz</li>
-            </ul>
+          <p className="mt-1 text-xs text-stone-600">
+            Lanjutkan tanya jawab 7 hari yang didampingi Admin & ajukan Nazhor.
+          </p>
+        </Link>
+
+        <Link
+          href={currentUser.role === "MEMBER" ? "/membership" : "/admin"}
+          className="rounded-2xl border border-[#e6dff0] bg-white p-5 transition hover:border-[#5b3e82]"
+        >
+          <Crown className="h-5 w-5 text-[#8e73b3]" />
+          <div className="mt-3 text-sm font-bold text-stone-900">
+            {currentUser.role === "MEMBER"
+              ? "Premium, Posting CV & Konsultasi"
+              : "Portal Operasional Admin AP"}
           </div>
-        </div>
+          <p className="mt-1 text-xs text-stone-600">
+            {currentUser.role === "MEMBER"
+              ? "Upgrade Premium, add-on posting IG 25k, atau booking Ustadz."
+              : "Generator list pekanan, review 15 seleksi, dan verifikasi transfer."}
+          </p>
+        </Link>
       </section>
     </div>
   );
