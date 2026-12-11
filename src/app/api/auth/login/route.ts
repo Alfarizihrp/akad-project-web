@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import {
+  hashPassword,
   normalizeWhatsapp,
   setSessionCookie,
   verifyPassword,
@@ -39,8 +40,18 @@ export async function POST(req: Request) {
 
     let member = null;
 
+    // 0. Cari berdasarkan Kode Unik Staff (misal: SA-01, MSF-01, MSH-01, ADM-01)
+    if (/^[a-zA-Z]{2,5}-\d{1,4}$/.test(raw)) {
+      const { data } = await supabase
+        .from("members")
+        .select("*")
+        .ilike("staff_code", raw)
+        .maybeSingle();
+      member = data;
+    }
+
     // 1. Cari berdasarkan nomor WA jika panjang >= 10 digit
-    if (normalizedWa.length >= 10) {
+    if (!member && normalizedWa.length >= 10) {
       const { data } = await supabase
         .from("members")
         .select("*")
@@ -93,6 +104,14 @@ export async function POST(req: Request) {
         { ok: false, message: "Kata sandi salah." },
         { status: 401 }
       );
+    }
+
+    // Auto-upgrade hash awal dari SQL (sha256) ke salted scrypt pada login pertama
+    if (String(member.password_hash).startsWith("sha256:")) {
+      await supabase
+        .from("members")
+        .update({ password_hash: hashPassword(pass) })
+        .eq("id", member.id);
     }
 
     await setSessionCookie(member.id);

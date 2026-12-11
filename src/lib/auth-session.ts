@@ -18,6 +18,19 @@ export function hashPassword(password: string): string {
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
+  // Mendukung hash awal dari SQL pgcrypto (sha256:<hex>) yang otomatis di-upgrade ke scrypt saat login
+  if (storedHash.startsWith("sha256:")) {
+    const expectedHex = storedHash.slice(7);
+    const actualHex = crypto
+      .createHash("sha256")
+      .update(password)
+      .digest("hex");
+    const a = Buffer.from(actualHex, "hex");
+    const b = Buffer.from(expectedHex, "hex");
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  }
+
   const parts = storedHash.split(":");
   if (parts.length !== 2) return false;
   const [salt, keyHex] = parts;

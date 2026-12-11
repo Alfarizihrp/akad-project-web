@@ -1001,14 +1001,14 @@ function AuthPageContent() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-stone-700">
-                No. ID Akad Project atau Nomor WhatsApp
+                No. ID, Nomor WhatsApp, atau Kode Staff
               </label>
               <input
                 type="text"
                 required
                 value={loginIdentifier}
                 onChange={(e) => setLoginIdentifier(e.target.value)}
-                placeholder="Contoh: 1343, I 1343, atau 081234561343"
+                placeholder="Contoh: 1343, 08xxxxxxxxxx, atau SA-01"
                 className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-[#5b3e82] focus:outline-none"
               />
             </div>
