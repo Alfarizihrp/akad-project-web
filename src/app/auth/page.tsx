@@ -1,0 +1,829 @@
+﻿"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  KeyRound,
+  UserPlus,
+  LogIn,
+  ShieldCheck,
+  AlertCircle,
+  CheckCircle2,
+  Upload,
+  ChevronRight,
+  ChevronLeft,
+} from "lucide-react";
+import { useAkad } from "@/context/AkadContext";
+import { PERTANYAAN_SELEKSI_AP, SYARAT_DAFTAR_AP } from "@/lib/seed";
+import { Gender, MarriageTrack } from "@/types/akad";
+
+export default function AuthPage() {
+  const router = useRouter();
+  const { claimLegacyAccount, registerNewMember, switchUserById } = useAkad();
+  const [tab, setTab] = useState<"claim" | "register" | "login">("register");
+  const [regStep, setRegStep] = useState<1 | 2 | 3>(1);
+
+  // State Klaim Akun Lama
+  const [legacyId, setLegacyId] = useState("1290");
+  const [legacyWa, setLegacyWa] = useState("081234561290");
+  const [claimResult, setClaimResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  // Step 1: 11 Syarat + Follow IG + Gender
+  const [gender, setGender] = useState<Gender>("IKHWAN");
+  const [syaratAgreed, setSyaratAgreed] = useState(false);
+  const [igProofName, setIgProofName] = useState("");
+  const [socialUsername, setSocialUsername] = useState("");
+
+  // Step 2: 15 Pertanyaan Seleksi
+  const [selectionAnswers, setSelectionAnswers] = useState<string[]>(
+    PERTANYAAN_SELEKSI_AP.map(() => "")
+  );
+
+  // Step 3: CV 5 Bagian Resmi AP
+  const [fullName, setFullName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [birthPlaceDate, setBirthPlaceDate] = useState("");
+  const [age, setAge] = useState("25");
+  const [maritalStatus, setMaritalStatus] = useState("Lajang");
+  const [domicileCity, setDomicileCity] = useState("");
+  const [ethnicity, setEthnicity] = useState("");
+  const [occupationSector, setOccupationSector] = useState("");
+  const [education, setEducation] = useState("S1");
+  const [personalityType, setPersonalityType] = useState("Melankolis & Plegmatis");
+
+  // Bagian 2: Fisik
+  const [heightCm, setHeightCm] = useState("170");
+  const [weightKg, setWeightKg] = useState("68");
+  const [physicalTraits, setPhysicalTraits] = useState("");
+  const [isSmoker, setIsSmoker] = useState(false);
+  const [hasTattoo, setHasTattoo] = useState(false);
+  const [medicalHistory, setMedicalHistory] = useState("Tidak ada");
+
+  // Bagian 3: Ibadah & Agama
+  const [quranReading, setQuranReading] = useState("Lancar, terus memperbaiki tajwid");
+  const [quranMemorization, setQuranMemorization] = useState("");
+  const [salafDuration, setSalafDuration] = useState("");
+  const [asatidzahReference, setAsatidzahReference] = useState("");
+  const [syariAppearance, setSyariAppearance] = useState("");
+
+  // Bagian 4: Keluarga & Sosial
+  const [childOrder, setChildOrder] = useState("");
+  const [parentsDomicile, setParentsDomicile] = useState("");
+  const [willingToRelocate, setWillingToRelocate] = useState(true);
+  const [familyCareExperience, setFamilyCareExperience] = useState("");
+  const [mainActivities, setMainActivities] = useState("");
+  const [marriageTrack, setMarriageTrack] = useState<MarriageTrack>("MONOGAMI");
+  const [marriageVision, setMarriageVision] = useState("");
+
+  // Bagian 5: Ta'aruf & Pernikahan
+  const [partnerCriteria, setPartnerCriteria] = useState("");
+  const [acceptsWidower, setAcceptsWidower] = useState(false);
+  const [marriageTarget, setMarriageTarget] = useState("2027");
+  const [fiveStrengths, setFiveStrengths] = useState("");
+  const [weaknesses, setWeaknesses] = useState("");
+  const [additionalNotes, setAdditionalNotes] = useState("");
+
+  const handleClaim = (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(legacyId.replace(/\D/g, ""));
+    const res = claimLegacyAccount(num, legacyWa);
+    setClaimResult(res);
+    if (res.ok) {
+      setTimeout(() => router.push("/katalog"), 1200);
+    }
+  };
+
+  const handleRegisterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    registerNewMember({
+      gender,
+      fullName: fullName || "Hamba Allah",
+      whatsapp: whatsapp || "081299990000",
+      age: Number(age) || 25,
+      domicileCity: domicileCity || "Bekasi",
+      maritalStatus,
+      willingToRelocate,
+      marriageTrack,
+      education,
+      occupationSector: occupationSector || "Profesional",
+      heightCm: Number(heightCm) || 170,
+      weightKg: Number(weightKg) || 65,
+      asatidzahReference:
+        asatidzahReference ||
+        "Ust. Khalid Basalamah, Ust. Syafiq Riza Basalamah, Ust. M. Nuzul Dzikri",
+      syariAppearance:
+        syariAppearance ||
+        (gender === "IKHWAN" ? "Tidak isbal, tidak merokok" : "Berhijab syar'i"),
+      partnerCriteria:
+        partnerCriteria || "Bermanhaj Salaf, berakhlak baik, bertanggung jawab.",
+      marriageVision:
+        marriageVision ||
+        "Membangun rumah tangga sakinah di atas Al-Qur'an dan Sunnah.",
+      igFollowProofName: igProofName || "ss_follow_akadprojectid.jpg",
+      socialMediaUsername: socialUsername || selectionAnswers[14] || "@akun_utama",
+      selectionAnswers: PERTANYAAN_SELEKSI_AP.map((q, idx) => ({
+        number: idx + 1,
+        question: q,
+        answer: selectionAnswers[idx] || "-",
+      })),
+      cv: {
+        birthPlaceDate: birthPlaceDate || `${domicileCity}, 2001`,
+        ethnicity: ethnicity || "Indonesia",
+        personalityType,
+        physicalTraits: physicalTraits || "Proporsional",
+        isSmoker,
+        hasTattoo,
+        medicalHistory,
+        quranReading,
+        quranMemorization: quranMemorization || "Juz 30",
+        salafDuration: salafDuration || "3 tahun",
+        childOrder: childOrder || "Anak ke-1 dari 2 bersaudara",
+        parentsDomicile: parentsDomicile || domicileCity,
+        familyCareExperience:
+          gender === "IKHWAN" ? familyCareExperience || "-" : undefined,
+        mainActivities: mainActivities || occupationSector,
+        acceptsWidower: gender === "AKHWAT" ? acceptsWidower : undefined,
+        marriageTarget,
+        fiveStrengths: fiveStrengths || "Penyayang, jujur, bertanggung jawab, sabar, amanah",
+        weaknesses: weaknesses || "Masih terus memperbaiki diri",
+        additionalNotes: additionalNotes || "Hal lain dapat ditanyakan saat ta'aruf.",
+      },
+    });
+    router.push("/katalog");
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-col items-center text-center">
+        <div className="mb-4 rounded-full bg-white p-1.5 shadow-md ring-2 ring-[#d6c8e8]">
+          <img
+            src="/akad-logo.jpg"
+            alt="Logo Akad Project"
+            className="h-24 w-24 rounded-full object-cover"
+          />
+        </div>
+        <h1 className="text-2xl font-bold text-stone-900">
+          Pendaftaran Member, Seleksi Manhaj & Aktivasi No. ID Lama
+        </h1>
+        <p className="mt-1 text-sm text-stone-600">
+          Mengikuti alur resmi Akad Project: 11 Syarat Daftar, 15 Pertanyaan
+          Seleksi, dan Format CV 5 Bagian.
+        </p>
+      </div>
+
+      {/* Tabs */}
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#e6dff0] bg-white p-1.5">
+        {[
+          { id: "register" as const, label: "Daftar Baru (3 Tahap)", icon: UserPlus },
+          { id: "claim" as const, label: "Aktivasi No. ID Lama", icon: KeyRound },
+          { id: "login" as const, label: "Login Demo", icon: LogIn },
+        ].map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition sm:text-sm ${
+                tab === t.id
+                  ? "bg-[#5b3e82] text-white"
+                  : "text-stone-600 hover:bg-stone-100"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: Registrasi 3 Tahap */}
+      {tab === "register" && (
+        <div className="space-y-5 rounded-3xl border border-[#e6dff0] bg-white p-6 shadow-xs sm:p-8">
+          {/* Stepper Indicator */}
+          <div className="grid grid-cols-3 gap-2 border-b border-stone-100 pb-4 text-center text-xs font-semibold">
+            {[
+              { step: 1 as const, title: "1. 11 Syarat & IG" },
+              { step: 2 as const, title: "2. 15 Seleksi Manhaj" },
+              { step: 3 as const, title: "3. CV 5 Bagian" },
+            ].map((s) => (
+              <button
+                key={s.step}
+                type="button"
+                onClick={() => setRegStep(s.step)}
+                className={`rounded-xl py-2 transition ${
+                  regStep === s.step
+                    ? "bg-purple-50 text-[#5b3e82] ring-1 ring-[#5b3e82]"
+                    : "bg-stone-50 text-stone-500"
+                }`}
+              >
+                {s.title}
+              </button>
+            ))}
+          </div>
+
+          {/* STEP 1: 11 Syarat Daftar + Follow IG + Gender */}
+          {regStep === 1 && (
+            <div className="space-y-5">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                  Pilih Gender Pendaftar
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {(["IKHWAN", "AKHWAT"] as Gender[]).map((g) => (
+                    <button
+                      type="button"
+                      key={g}
+                      onClick={() => {
+                        setGender(g);
+                        setMaritalStatus(g === "IKHWAN" ? "Lajang" : "Gadis");
+                      }}
+                      className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
+                        gender === g
+                          ? "border-[#5b3e82] bg-purple-50 text-[#5b3e82]"
+                          : "border-stone-200 text-stone-600"
+                      }`}
+                    >
+                      {g === "IKHWAN" ? "Ikhwan (Kode: I)" : "Akhwat (Kode: A)"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-stone-200 bg-[#f5f2f9] p-4">
+                <div className="text-xs font-bold text-[#5b3e82]">
+                  Syarat Daftar Member Akad Project (11 Poin Wajib):
+                </div>
+                <ol className="mt-2.5 space-y-1.5 pl-4 text-xs leading-relaxed text-stone-700 list-decimal">
+                  {SYARAT_DAFTAR_AP.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Username Instagram Akun Utama (Syarat No. 4)
+                  </label>
+                  <input
+                    value={socialUsername}
+                    onChange={(e) => setSocialUsername(e.target.value)}
+                    placeholder="Contoh: @username_asli (bukan akun fake)"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Upload Screenshot Follow @akadprojectid
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-600 hover:border-[#5b3e82]">
+                    <Upload className="h-4 w-4 text-[#5b3e82]" />
+                    <span className="truncate">
+                      {igProofName || "Pilih file screenshot follow IG"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        setIgProofName(e.target.files?.[0]?.name ?? "")
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 rounded-xl border border-purple-200 bg-purple-50/60 p-3 text-xs text-purple-950">
+                <input
+                  type="checkbox"
+                  checked={syaratAgreed}
+                  onChange={(e) => setSyaratAgreed(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#5b3e82]"
+                />
+                <span>
+                  Saya <strong>{gender === "IKHWAN" ? "Ikhwan" : "Akhwat"}</strong>{" "}
+                  telah membaca dan memahami seluruh 11 persyaratan untuk
+                  menjadi member Akad Project, serta sudah mendapat izin/restu
+                  orang tua.
+                </span>
+              </label>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={!syaratAgreed}
+                  onClick={() => setRegStep(2)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b3e82] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69] disabled:opacity-40"
+                >
+                  Lanjut ke 15 Pertanyaan Seleksi
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: 15 Pertanyaan Seleksi Member */}
+          {regStep === 2 && (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-amber-50 p-3.5 text-xs text-amber-950">
+                <strong>Form Seleksi Member (15 Pertanyaan Manhaj):</strong>{" "}
+                Mohon jawab dengan benar & jujur. Jawaban akan ditinjau oleh
+                Admin/Musyrif sesama gender.
+              </div>
+
+              <div className="max-h-[460px] space-y-3 overflow-y-auto pr-1">
+                {PERTANYAAN_SELEKSI_AP.map((question, idx) => (
+                  <div
+                    key={question}
+                    className="rounded-2xl border border-stone-200 bg-[#f5f2f9] p-3.5"
+                  >
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                      {idx + 1}. {question}
+                    </label>
+                    <input
+                      type="text"
+                      value={selectionAnswers[idx]}
+                      onChange={(e) => {
+                        const copy = [...selectionAnswers];
+                        copy[idx] = e.target.value;
+                        setSelectionAnswers(copy);
+                      }}
+                      placeholder="Tulis jawaban antum di sini..."
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs focus:border-[#5b3e82] focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRegStep(1)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-300 px-4 py-2.5 text-xs font-semibold text-stone-700"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Kembali
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRegStep(3)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b3e82] px-5 py-2.5 text-xs font-semibold text-white"
+                >
+                  Lanjut ke Form CV 5 Bagian
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Form CV 5 Bagian Resmi AP */}
+          {regStep === 3 && (
+            <form onSubmit={handleRegisterSubmit} className="space-y-6">
+              {/* Bagian 1: Data Diri */}
+              <div className="space-y-3">
+                <h3 className="border-b border-stone-200 pb-1.5 text-sm font-bold text-[#5b3e82]">
+                  1. Data Diri ({gender === "IKHWAN" ? "CV Ikhwan" : "CV Akhwat"})
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nama Lengkap (Rahasia / Layer 3)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="Nomor WhatsApp Aktif (08xx)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={birthPlaceDate}
+                    onChange={(e) => setBirthPlaceDate(e.target.value)}
+                    placeholder="Tempat, Tanggal Lahir (misal: Bekasi, 04-04-2001)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="number"
+                    required
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    placeholder="Usia (tahun)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={maritalStatus}
+                    onChange={(e) => setMaritalStatus(e.target.value)}
+                    placeholder="Status (Lajang/Gadis/Duda/Janda)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={domicileCity}
+                    onChange={(e) => setDomicileCity(e.target.value)}
+                    placeholder="Domisili (Kota)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={ethnicity}
+                    onChange={(e) => setEthnicity(e.target.value)}
+                    placeholder="Suku (misal: Jawa, Batak, Sunda)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={occupationSector}
+                    onChange={(e) => setOccupationSector(e.target.value)}
+                    placeholder="Pekerjaan"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={education}
+                    onChange={(e) => setEducation(e.target.value)}
+                    placeholder="Pendidikan Terakhir"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    required
+                    value={personalityType}
+                    onChange={(e) => setPersonalityType(e.target.value)}
+                    placeholder="Sifat Dasar (Hasil Tes Psikologi: Melankolis/Plegmatis/dll)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Bagian 2: Kondisi Fisik */}
+              <div className="space-y-3">
+                <h3 className="border-b border-stone-200 pb-1.5 text-sm font-bold text-[#5b3e82]">
+                  2. Kondisi Fisik
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="number"
+                    value={heightCm}
+                    onChange={(e) => setHeightCm(e.target.value)}
+                    placeholder="Tinggi Badan (cm)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="number"
+                    value={weightKg}
+                    onChange={(e) => setWeightKg(e.target.value)}
+                    placeholder="Berat Badan (kg)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={physicalTraits}
+                    onChange={(e) => setPhysicalTraits(e.target.value)}
+                    placeholder="Ciri Fisik (misal: kulit sawo matang, berkacamata)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                  <input
+                    value={medicalHistory}
+                    onChange={(e) => setMedicalHistory(e.target.value)}
+                    placeholder="Riwayat Penyakit yang Relevan (atau 'Tidak ada')"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                  <label className="flex items-center gap-2 text-xs text-stone-700">
+                    <input
+                      type="checkbox"
+                      checked={isSmoker}
+                      onChange={(e) => setIsSmoker(e.target.checked)}
+                    />
+                    Merokok? (Centang jika Ya)
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-stone-700">
+                    <input
+                      type="checkbox"
+                      checked={hasTattoo}
+                      onChange={(e) => setHasTattoo(e.target.checked)}
+                    />
+                    Bertato? (Centang jika Ya)
+                  </label>
+                </div>
+              </div>
+
+              {/* Bagian 3: Ibadah & Agama */}
+              <div className="space-y-3">
+                <h3 className="border-b border-stone-200 pb-1.5 text-sm font-bold text-[#5b3e82]">
+                  3. Ibadah & Agama
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    value={quranReading}
+                    onChange={(e) => setQuranReading(e.target.value)}
+                    placeholder="Bacaan Al-Qur'an (misal: Lancar / tahsin)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={quranMemorization}
+                    onChange={(e) => setQuranMemorization(e.target.value)}
+                    placeholder="Hafalan Al-Qur'an"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={salafDuration}
+                    onChange={(e) => setSalafDuration(e.target.value)}
+                    placeholder="Lama Belajar Manhaj Salaf (misal: 5 tahun / sejak 2024)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={syariAppearance}
+                    onChange={(e) => setSyariAppearance(e.target.value)}
+                    placeholder={
+                      gender === "IKHWAN"
+                        ? "Penampilan (Berjenggot / Tidak isbal)"
+                        : "Penampilan (Hijab syar'i / Bercadar)"
+                    }
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={asatidzahReference}
+                    onChange={(e) => setAsatidzahReference(e.target.value)}
+                    placeholder="Ustadz Rujukan (min. 3 ustadz)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                </div>
+              </div>
+
+              {/* Bagian 4: Keluarga & Sosial */}
+              <div className="space-y-3">
+                <h3 className="border-b border-stone-200 pb-1.5 text-sm font-bold text-[#5b3e82]">
+                  4. Keluarga & Sosial
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    value={childOrder}
+                    onChange={(e) => setChildOrder(e.target.value)}
+                    placeholder="Anak ke-... dari ... bersaudara"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={parentsDomicile}
+                    onChange={(e) => setParentsDomicile(e.target.value)}
+                    placeholder="Domisili Orang Tua"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={mainActivities}
+                    onChange={(e) => setMainActivities(e.target.value)}
+                    placeholder="Kesibukan Utama Sekarang"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <select
+                    value={marriageTrack}
+                    onChange={(e) =>
+                      setMarriageTrack(e.target.value as MarriageTrack)
+                    }
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  >
+                    <option value="MONOGAMI">
+                      {gender === "IKHWAN"
+                        ? "Keinginan Poligami: Tidak (Monogami)"
+                        : "Kesiapan Dipoligami: Tidak (Monogami)"}
+                    </option>
+                    <option
+                      value={
+                        gender === "IKHWAN"
+                          ? "POLIGAMI_PENGAJU"
+                          : "POLIGAMI_SIAP"
+                      }
+                    >
+                      {gender === "IKHWAN"
+                        ? "Keinginan Poligami: Ya (Program Poligami)"
+                        : "Kesiapan Dipoligami: Ya (Terbuka Poligami Syar'i)"}
+                    </option>
+                  </select>
+                  {gender === "IKHWAN" && (
+                    <input
+                      value={familyCareExperience}
+                      onChange={(e) => setFamilyCareExperience(e.target.value)}
+                      placeholder="Pengalaman Mengurus Keluarga / Orang Tua"
+                      className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                    />
+                  )}
+                  <textarea
+                    rows={2}
+                    value={marriageVision}
+                    onChange={(e) => setMarriageVision(e.target.value)}
+                    placeholder="Harapan Setelah Menikah"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                  <label className="flex items-center gap-2 text-xs text-stone-700 sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={willingToRelocate}
+                      onChange={(e) => setWillingToRelocate(e.target.checked)}
+                      className="accent-[#5b3e82]"
+                    />
+                    Bersedia tinggal di luar domisili saat ini / di mana saja
+                  </label>
+                </div>
+              </div>
+
+              {/* Bagian 5: Ta'aruf & Pernikahan */}
+              <div className="space-y-3">
+                <h3 className="border-b border-stone-200 pb-1.5 text-sm font-bold text-[#5b3e82]">
+                  5. Ta&apos;aruf & Pernikahan
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <textarea
+                    rows={2}
+                    value={partnerCriteria}
+                    onChange={(e) => setPartnerCriteria(e.target.value)}
+                    placeholder={
+                      gender === "IKHWAN" ? "Kriteria Istri" : "Kriteria Suami"
+                    }
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                  <input
+                    value={marriageTarget}
+                    onChange={(e) => setMarriageTarget(e.target.value)}
+                    placeholder="Target Menikah (misal: 2027 / tahun depan)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  {gender === "AKHWAT" && (
+                    <label className="flex items-center gap-2 text-xs text-stone-700">
+                      <input
+                        type="checkbox"
+                        checked={acceptsWidower}
+                        onChange={(e) => setAcceptsWidower(e.target.checked)}
+                        className="accent-[#5b3e82]"
+                      />
+                      Bersedia menerima Duda? (Centang jika Ya)
+                    </label>
+                  )}
+                  <input
+                    value={fiveStrengths}
+                    onChange={(e) => setFiveStrengths(e.target.value)}
+                    placeholder="5 Kelebihan Diri"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                  <input
+                    value={weaknesses}
+                    onChange={(e) => setWeaknesses(e.target.value)}
+                    placeholder="Kekurangan / Sifat yang Sedang Diperbaiki"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                  <textarea
+                    rows={2}
+                    value={additionalNotes}
+                    onChange={(e) => setAdditionalNotes(e.target.value)}
+                    placeholder="Hal Lain yang Ingin Disampaikan"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRegStep(2)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-300 px-4 py-2.5 text-xs font-semibold text-stone-700"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Kembali
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#5b3e82] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69]"
+                >
+                  Kirim Seleksi & Dapatkan No. ID AP
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: Klaim Akun Member Lama */}
+      {tab === "claim" && (
+        <form
+          onSubmit={handleClaim}
+          className="space-y-5 rounded-3xl border border-[#e6dff0] bg-white p-6 shadow-xs sm:p-8"
+        >
+          <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-4 text-xs leading-relaxed text-purple-950">
+            <strong>Migrasi Member Lama:</strong> No. ID lama Anda (misal{" "}
+            <code>1343</code> / <code>1752</code> / <code>1290</code>), status
+            verifikasi, dan sisa masa aktif <strong>PREMIUM</strong> akan
+            otomatis terbawa ke akun web.
+            <br />
+            <span className="text-purple-800">
+              (Demo siap coba: ID <strong>1290</strong> & WA{" "}
+              <strong>081234561290</strong>)
+            </span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-stone-700">
+                No. ID Lama Akad Project
+              </label>
+              <input
+                type="text"
+                required
+                value={legacyId}
+                onChange={(e) => setLegacyId(e.target.value)}
+                placeholder="Contoh: 1290 atau I 1290"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-stone-700">
+                Nomor WhatsApp Terdaftar
+              </label>
+              <input
+                type="text"
+                required
+                value={legacyWa}
+                onChange={(e) => setLegacyWa(e.target.value)}
+                placeholder="Contoh: 081234561290"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+
+          {claimResult && (
+            <div
+              className={`flex items-start gap-2 rounded-xl p-3.5 text-xs font-medium ${
+                claimResult.ok
+                  ? "bg-emerald-50 text-emerald-900"
+                  : "bg-red-50 text-red-800"
+              }`}
+            >
+              {claimResult.ok ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              ) : (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              )}
+              <span>{claimResult.message}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-[#5b3e82] py-3 text-sm font-semibold text-white transition hover:bg-[#482f69]"
+          >
+            Verifikasi & Aktifkan No. ID Lama
+          </button>
+        </form>
+      )}
+
+      {/* TAB 3: Login Demo */}
+      {tab === "login" && (
+        <div className="space-y-4 rounded-3xl border border-[#e6dff0] bg-white p-6 shadow-xs sm:p-8">
+          <div className="flex items-center gap-2 text-sm font-bold text-stone-900">
+            <ShieldCheck className="h-5 w-5 text-[#5b3e82]" />
+            Pilih Akun Demo untuk Menguji Alur
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                id: "mem-1343",
+                title: "I 1343 — Ikhwan PREMIUM",
+                desc: "Ajukan ta'aruf 3×/hari, lihat CV 5 bagian & foto",
+              },
+              {
+                id: "mem-1402",
+                title: "I 1402 — Ikhwan REGULER",
+                desc: "Tombol ajukan terkunci + CTA Upgrade",
+              },
+              {
+                id: "mem-1752",
+                title: "A 1752 — Akhwat REGULER",
+                desc: "Aktif di ruang mediasi I 1343 × A 1752",
+              },
+              {
+                id: "admin-ap",
+                title: "ADMIN AP — Pengelola",
+                desc: "Review 15 seleksi, list mingguan, strike 3×, CSV",
+              },
+            ].map((acc) => (
+              <button
+                key={acc.id}
+                onClick={() => {
+                  switchUserById(acc.id);
+                  router.push(acc.id === "admin-ap" ? "/admin" : "/katalog");
+                }}
+                className="rounded-2xl border border-stone-200 p-4 text-left transition hover:border-[#5b3e82] hover:bg-purple-50/40"
+              >
+                <div className="text-sm font-bold text-[#5b3e82]">
+                  {acc.title}
+                </div>
+                <div className="mt-1 text-xs text-stone-600">{acc.desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
