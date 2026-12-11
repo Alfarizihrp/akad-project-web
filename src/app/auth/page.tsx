@@ -29,23 +29,24 @@ function AuthPageContent() {
         : "login";
 
   const {
+    supabaseConfigured,
     loginWithCredentials,
     claimLegacyAccount,
     registerNewMember,
-    switchUserById,
   } = useAkad();
   const [tab, setTab] = useState<"claim" | "register" | "login">(defaultTab);
   const [regStep, setRegStep] = useState<1 | 2 | 3>(1);
+  const [submitting, setSubmitting] = useState(false);
 
   // State Login Resmi
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [showDemoQuick, setShowDemoQuick] = useState(false);
 
   // State Klaim Akun Lama
-  const [legacyId, setLegacyId] = useState("1290");
-  const [legacyWa, setLegacyWa] = useState("081234561290");
+  const [legacyId, setLegacyId] = useState("");
+  const [legacyWa, setLegacyWa] = useState("");
+  const [legacyPassword, setLegacyPassword] = useState("");
   const [claimResult, setClaimResult] = useState<{
     ok: boolean;
     message: string;
@@ -63,8 +64,11 @@ function AuthPageContent() {
   );
 
   // Step 3: CV 5 Bagian Resmi AP
+  const [customMemberNumber, setCustomMemberNumber] = useState("");
   const [fullName, setFullName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regError, setRegError] = useState<string | null>(null);
   const [birthPlaceDate, setBirthPlaceDate] = useState("");
   const [age, setAge] = useState("25");
   const [maritalStatus, setMaritalStatus] = useState("Lajang");
@@ -106,33 +110,41 @@ function AuthPageContent() {
   const [weaknesses, setWeaknesses] = useState("");
   const [additionalNotes, setAdditionalNotes] = useState("");
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = loginWithCredentials(loginIdentifier, loginPassword);
+    setSubmitting(true);
+    setLoginError(null);
+    const res = await loginWithCredentials(loginIdentifier, loginPassword);
+    setSubmitting(false);
     if (!res.ok) {
       setLoginError(res.message);
       return;
     }
-    setLoginError(null);
     router.push(res.isAdmin ? "/admin" : "/katalog");
   };
 
-  const handleClaim = (e: React.FormEvent) => {
+  const handleClaim = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     const num = Number(legacyId.replace(/\D/g, ""));
-    const res = claimLegacyAccount(num, legacyWa);
+    const res = await claimLegacyAccount(num, legacyWa, legacyPassword);
+    setSubmitting(false);
     setClaimResult(res);
     if (res.ok) {
-      setTimeout(() => router.push("/katalog"), 1200);
+      setTimeout(() => router.push("/katalog"), 900);
     }
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    registerNewMember({
+    setSubmitting(true);
+    setRegError(null);
+    const res = await registerNewMember({
       gender,
+      customMemberNumber: customMemberNumber.trim() || undefined,
       fullName: fullName || "Hamba Allah",
-      whatsapp: whatsapp || "081299990000",
+      whatsapp,
+      password: regPassword,
       age: Number(age) || 25,
       domicileCity: domicileCity || "Bekasi",
       maritalStatus,
@@ -183,7 +195,12 @@ function AuthPageContent() {
         additionalNotes: additionalNotes || "Hal lain dapat ditanyakan saat ta'aruf.",
       },
     });
-    router.push("/katalog");
+    setSubmitting(false);
+    if (!res.ok) {
+      setRegError(res.message);
+      return;
+    }
+    router.push(res.isFirstAdmin ? "/admin" : "/katalog");
   };
 
   return (
@@ -204,6 +221,16 @@ function AuthPageContent() {
           Seleksi, dan Format CV 5 Bagian.
         </p>
       </div>
+
+      {!supabaseConfigured && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
+          <strong>Database Supabase Belum Terhubung:</strong> Tambahkan{" "}
+          <code>NEXT_PUBLIC_SUPABASE_URL</code> dan{" "}
+          <code>SUPABASE_SERVICE_ROLE_KEY</code> di Environment Variables Vercel
+          (atau <code>.env.local</code>) lalu jalankan <code>supabase/schema.sql</code>{" "}
+          di SQL Editor Supabase.
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#e6dff0] bg-white p-1.5">
@@ -429,7 +456,22 @@ function AuthPageContent() {
                     required
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
-                    placeholder="Nomor WhatsApp Aktif (08xx)"
+                    placeholder="Nomor WhatsApp Pribadi Aktif (08xx)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    placeholder="Buat Kata Sandi Login (min. 6 karakter)"
+                    className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+                  />
+                  <input
+                    value={customMemberNumber}
+                    onChange={(e) => setCustomMemberNumber(e.target.value)}
+                    placeholder="No. ID Lama AP (Opsional, misal: 1343)"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
@@ -715,6 +757,13 @@ function AuthPageContent() {
                 </div>
               </div>
 
+              {regError && (
+                <div className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{regError}</span>
+                </div>
+              )}
+
               <div className="flex justify-between pt-2">
                 <button
                   type="button"
@@ -725,9 +774,12 @@ function AuthPageContent() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#5b3e82] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69]"
+                  disabled={submitting}
+                  className="rounded-xl bg-[#5b3e82] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69] disabled:opacity-50"
                 >
-                  Kirim Seleksi & Dapatkan No. ID AP
+                  {submitting
+                    ? "Menyimpan ke Database..."
+                    : "Kirim Seleksi & Dapatkan No. ID AP"}
                 </button>
               </div>
             </form>
@@ -742,15 +794,11 @@ function AuthPageContent() {
           className="space-y-5 rounded-3xl border border-[#e6dff0] bg-white p-6 shadow-xs sm:p-8"
         >
           <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-4 text-xs leading-relaxed text-purple-950">
-            <strong>Migrasi Member Lama:</strong> No. ID lama Anda (misal{" "}
-            <code>1343</code> / <code>1752</code> / <code>1290</code>), status
-            verifikasi, dan sisa masa aktif <strong>PREMIUM</strong> akan
-            otomatis terbawa ke akun web.
-            <br />
-            <span className="text-purple-800">
-              (Demo siap coba: ID <strong>1290</strong> & WA{" "}
-              <strong>081234561290</strong>)
-            </span>
+            <strong>Aktivasi Member Lama:</strong> Masukkan No. ID lama Anda
+            beserta nomor WhatsApp yang sudah diimpor Admin ke database untuk
+            membuat kata sandi baru. Jika database masih kosong, Anda dapat
+            langsung mendaftar di tab <strong>Daftar Baru</strong> dan mengisi
+            kolom <em>No. ID Lama AP</em>.
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -763,7 +811,7 @@ function AuthPageContent() {
                 required
                 value={legacyId}
                 onChange={(e) => setLegacyId(e.target.value)}
-                placeholder="Contoh: 1290 atau I 1290"
+                placeholder="Contoh: 1343 atau I 1343"
                 className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
               />
             </div>
@@ -776,7 +824,21 @@ function AuthPageContent() {
                 required
                 value={legacyWa}
                 onChange={(e) => setLegacyWa(e.target.value)}
-                placeholder="Contoh: 081234561290"
+                placeholder="Contoh: 08xxxxxxxxxx"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-stone-700">
+                Buat Kata Sandi Baru (Min. 6 karakter)
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={legacyPassword}
+                onChange={(e) => setLegacyPassword(e.target.value)}
+                placeholder="Kata sandi untuk login selanjutnya"
                 className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
               />
             </div>
@@ -852,68 +914,12 @@ function AuthPageContent() {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#5b3e82] py-3 text-sm font-semibold text-white transition hover:bg-[#482f69]"
+              disabled={submitting}
+              className="w-full rounded-xl bg-[#5b3e82] py-3 text-sm font-semibold text-white transition hover:bg-[#482f69] disabled:opacity-50"
             >
-              Masuk
+              {submitting ? "Memeriksa Akun..." : "Masuk"}
             </button>
           </form>
-
-          {/* Toggle tersembunyi untuk uji coba tim AP */}
-          <div className="border-t border-stone-100 pt-4 text-center">
-            <button
-              type="button"
-              onClick={() => setShowDemoQuick((v) => !v)}
-              className="text-xs font-semibold text-[#6f5d87] underline hover:text-[#5b3e82]"
-            >
-              {showDemoQuick
-                ? "Sembunyikan Mode Uji Coba Tim AP"
-                : "Mode Preview / Uji Coba Tim AP"}
-            </button>
-
-            {showDemoQuick && (
-              <div className="mt-4 grid gap-2.5 text-left sm:grid-cols-2">
-                {[
-                  {
-                    id: "mem-1343",
-                    title: "I 1343 — Ikhwan PREMIUM",
-                    desc: "Ajukan ta'aruf 3×/hari, lihat CV 5 bagian & foto",
-                  },
-                  {
-                    id: "mem-1402",
-                    title: "I 1402 — Ikhwan REGULER",
-                    desc: "Tombol ajukan terkunci + CTA Upgrade",
-                  },
-                  {
-                    id: "mem-1752",
-                    title: "A 1752 — Akhwat REGULER",
-                    desc: "Aktif di ruang mediasi I 1343 × A 1752",
-                  },
-                  {
-                    id: "admin-ap",
-                    title: "ADMIN AP — Pengelola",
-                    desc: "Review 15 seleksi, list mingguan, strike 3×, CSV",
-                  },
-                ].map((acc) => (
-                  <button
-                    key={acc.id}
-                    type="button"
-                    onClick={() => {
-                      switchUserById(acc.id);
-                      router.push(acc.id === "admin-ap" ? "/admin" : "/katalog");
-                    }}
-                    className="rounded-xl border border-[#e6dff0] bg-[#f5f2f9] p-3 transition hover:border-[#5b3e82]"
-                  >
-                    <div className="text-xs font-bold text-[#5b3e82]">
-                      {acc.title}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-stone-600">
-                      {acc.desc}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       )}
     </div>

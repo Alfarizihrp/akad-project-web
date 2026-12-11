@@ -75,10 +75,14 @@ function MediasiContent() {
   const [plannedDate, setPlannedDate] = useState("2027-02-14");
   const [testimonial, setTestimonial] = useState("");
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSession) return;
-    const res = sendMediationMessage(activeSession.id, category, messageBody);
+    const res = await sendMediationMessage(
+      activeSession.id,
+      category,
+      messageBody
+    );
     if (!res.ok) {
       setBlockError(res.error ?? "Gagal mengirim pesan.");
       return;

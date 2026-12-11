@@ -73,10 +73,10 @@ function KatalogContent() {
     currentUser.tier === "PREMIUM" && !currentUser.premiumRestricted;
   const remainingQuota = Math.max(0, 3 - currentUser.dailyRequestCount);
 
-  const handleRequest = (targetId: string, preNazhor = false) => {
-    const res = requestTaaruf(targetId, preNazhor);
+  const handleRequest = async (targetId: string, preNazhor = false) => {
+    const res = await requestTaaruf(targetId, preNazhor);
     if (!res.ok) {
-      showToast(res.message);
+      if (res.message) showToast(res.message);
       return;
     }
     router.push("/mediasi");

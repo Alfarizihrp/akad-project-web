@@ -30,9 +30,11 @@ function AdminContent() {
     recordViolationStrike,
     updateBankAccount,
     blacklistMemberInternal,
-    importLegacyCsvMock,
+    importLegacyCsv,
     showToast,
   } = useAkad();
+
+  const [csvText, setCsvText] = useState("");
 
   const [tab, setTab] = useState<
     "weekly" | "selection" | "payments" | "mediation" | "migration"
@@ -96,23 +98,40 @@ function AdminContent() {
     showToast("List mingguan berhasil disalin! Siap ditempel ke grup WhatsApp.");
   };
 
-  const handleDemoCsvImport = () => {
-    importLegacyCsvMock([
-      {
-        memberNumber: 1821,
-        gender: "IKHWAN",
-        fullName: "Umar Al-Faruq (Migrasi CSV)",
-        domicileCity: "Bogor",
-        age: 29,
-      },
-      {
-        memberNumber: 1822,
-        gender: "AKHWAT",
-        fullName: "Hafshah Salsabila (Migrasi CSV)",
-        domicileCity: "Surabaya",
-        age: 24,
-      },
-    ]);
+  const handleRealCsvImport = async () => {
+    const lines = csvText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const rows = lines
+      .map((line) => {
+        const [num, gender, fullName, whatsapp, domicileCity, age, tier] = line
+          .split(",")
+          .map((x) => (x || "").trim());
+        return {
+          memberNumber: Number(num),
+          gender: (gender?.toUpperCase() === "AKHWAT" ? "AKHWAT" : "IKHWAN") as
+            | "IKHWAN"
+            | "AKHWAT",
+          fullName: fullName || `Member ${num}`,
+          whatsapp: whatsapp || "",
+          domicileCity: domicileCity || "-",
+          age: Number(age) || 25,
+          tier: (tier?.toUpperCase() === "PREMIUM" ? "PREMIUM" : "REGULER") as
+            | "REGULER"
+            | "PREMIUM",
+        };
+      })
+      .filter((r) => r.memberNumber > 0 && r.whatsapp.length >= 10);
+
+    if (rows.length === 0) {
+      showToast(
+        "Format CSV belum valid. Gunakan: NoID,IKHWAN/AKHWAT,Nama,NoWA,Kota,Usia,REGULER/PREMIUM"
+      );
+      return;
+    }
+    await importLegacyCsv(rows);
+    setCsvText("");
   };
 
   const pendingPaymentsCount = payments.filter(
@@ -487,18 +506,22 @@ function AdminContent() {
               Bulk Import Member Lama (CSV)
             </h2>
             <p className="text-xs leading-relaxed text-stone-600">
-              Impor data dari Google Sheets/Excel lama sambil mempertahankan{" "}
-              <strong>No. ID asli</strong> (misal <code>1821</code> →{" "}
-              <code>I 1821</code>, <code>1822</code> → <code>A 1822</code>).
-              Member lama otomatis berstatus <em>Terverifikasi</em> dan tinggal
-              klaim akun via OTP WA.
+              Tempel daftar member lama (1 baris per member) dengan format:{" "}
+              <code>NoID,IKHWAN/AKHWAT,Nama,NoWA,Kota,Usia,REGULER/PREMIUM</code>
             </p>
+            <textarea
+              rows={5}
+              value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+              placeholder={"1343,IKHWAN,Nama Member,0812xxxxxxxx,Bekasi,25,PREMIUM\n1752,AKHWAT,Nama Member,0813xxxxxxxx,Jakarta,24,REGULER"}
+              className="w-full rounded-xl border border-stone-300 bg-[#f5f2f9] p-3 font-mono text-xs"
+            />
             <button
-              onClick={handleDemoCsvImport}
+              onClick={handleRealCsvImport}
               className="inline-flex items-center gap-2 rounded-xl bg-[#5b3e82] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#482f69]"
             >
               <Upload className="h-4 w-4" />
-              Simulasikan Import 2 Member Lama (I 1821 & A 1822)
+              Impor ke Database Supabase
             </button>
           </section>
 
