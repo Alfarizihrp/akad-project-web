@@ -425,7 +425,33 @@ export async function POST(req: Request) {
           ? Number(String(payload.memberNumber).replace(/\D/g, ""))
           : null;
 
+        // Auto-generate kode unik staff berurutan (SA-02, MSF-01, MSH-01, ADM-01)
+        const prefix =
+          payload.staffPrefix &&
+          ["SA", "MSF", "MSH", "ADM"].includes(String(payload.staffPrefix))
+            ? String(payload.staffPrefix)
+            : role === "SUPER_ADMIN"
+              ? "SA"
+              : role === "ADMIN_AKHWAT"
+                ? "MSH"
+                : "MSF";
+
+        const { data: existingCodes } = await supabase
+          .from("members")
+          .select("staff_code")
+          .ilike("staff_code", `${prefix}-%`);
+
+        let maxSeq = 0;
+        for (const row of existingCodes ?? []) {
+          const match = String(row.staff_code || "").match(/-(\d+)$/);
+          if (match) {
+            maxSeq = Math.max(maxSeq, Number(match[1]));
+          }
+        }
+        const generatedStaffCode = `${prefix}-${String(maxSeq + 1).padStart(2, "0")}`;
+
         const insertAdmin: Record<string, unknown> = {
+          staff_code: generatedStaffCode,
           gender,
           role,
           full_name: String(payload.fullName || "Admin Akad Project"),
@@ -439,7 +465,7 @@ export async function POST(req: Request) {
           age: 30,
           domicile_city: "Indonesia",
           domicile_province: "Indonesia",
-          marital_status: "Admin AP",
+          marital_status: "Tim Pengelola",
           education: "-",
           occupation_sector: "Tim Admin & Musyrif Akad Project",
           manhaj_summary: "Tim Pengelola @akadprojectid",
@@ -452,7 +478,7 @@ export async function POST(req: Request) {
         const { data: created, error } = await supabase
           .from("members")
           .insert(insertAdmin)
-          .select("display_code, role")
+          .select("display_code, staff_code, role")
           .single();
 
         if (error || !created) {
@@ -464,7 +490,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json({
           ok: true,
-          message: `Akun ${created.role} (${created.display_code}) berhasil dibuat!`,
+          message: `Berhasil dibuat! Kode Login Unik: ${created.staff_code} (${created.role}).`,
         });
       }
 

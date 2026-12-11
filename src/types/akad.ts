@@ -55,6 +55,7 @@ export interface SelectionSubmission {
 export interface MemberProfile {
   id: string;
   memberNumber: number; // contoh: 1343, 1752
+  staffCode?: string; // contoh: "SA-01", "MSF-01", "MSH-01", "ADM-01"
   gender: Gender;
   displayCode: string; // contoh: "I 1343", "A 1752"
   role: UserRole;

@@ -45,6 +45,9 @@ function AdminContent() {
   const [adminRole, setAdminRole] = useState<
     "ADMIN_IKHWAN" | "ADMIN_AKHWAT" | "SUPER_ADMIN"
   >("ADMIN_IKHWAN");
+  const [adminPrefix, setAdminPrefix] = useState<"SA" | "MSF" | "MSH" | "ADM">(
+    "MSF"
+  );
   const [adminCustomId, setAdminCustomId] = useState("");
 
   const [tab, setTab] = useState<
@@ -524,6 +527,7 @@ function AdminContent() {
                 whatsapp: adminWa,
                 password: adminPass,
                 role: adminRole,
+                staffPrefix: adminPrefix,
                 memberNumber: adminCustomId.trim() || undefined,
               });
               if (res.ok) {
@@ -560,27 +564,27 @@ function AdminContent() {
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold text-stone-700">
-                    Peran & Pembagian Gender
+                    Jenis Tim & Kode Unik Otomatis
                   </label>
                   <select
-                    value={adminRole}
-                    onChange={(e) =>
+                    value={adminPrefix}
+                    onChange={(e) => {
+                      const p = e.target.value as "SA" | "MSF" | "MSH" | "ADM";
+                      setAdminPrefix(p);
                       setAdminRole(
-                        e.target.value as
-                          | "ADMIN_IKHWAN"
-                          | "ADMIN_AKHWAT"
-                          | "SUPER_ADMIN"
-                      )
-                    }
+                        p === "SA"
+                          ? "SUPER_ADMIN"
+                          : p === "MSH"
+                            ? "ADMIN_AKHWAT"
+                            : "ADMIN_IKHWAN"
+                      );
+                    }}
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                   >
-                    <option value="ADMIN_IKHWAN">
-                      Admin / Musyrif Ikhwan
-                    </option>
-                    <option value="ADMIN_AKHWAT">
-                      Admin / Musyrifah Akhwat
-                    </option>
-                    <option value="SUPER_ADMIN">Super Admin (Akses Penuh)</option>
+                    <option value="MSF">Musyrif Ikhwan (Kode: MSF-xx)</option>
+                    <option value="MSH">Musyrifah Akhwat (Kode: MSH-xx)</option>
+                    <option value="ADM">Admin Operasional (Kode: ADM-xx)</option>
+                    <option value="SA">Super Admin (Kode: SA-xx)</option>
                   </select>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -646,6 +650,7 @@ function AdminContent() {
                   >
                     <div>
                       <div className="font-bold text-[#5b3e82]">
+                        {adm.staffCode ? `[${adm.staffCode}] ` : ""}
                         {adm.displayCode} — {adm.fullName}
                       </div>
                       <div className="text-stone-500">

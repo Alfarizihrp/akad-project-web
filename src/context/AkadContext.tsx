@@ -182,6 +182,7 @@ interface AkadContextValue {
     whatsapp: string;
     password: string;
     role: "ADMIN_IKHWAN" | "ADMIN_AKHWAT" | "SUPER_ADMIN";
+    staffPrefix?: "SA" | "MSF" | "MSH" | "ADM";
     memberNumber?: string;
   }) => Promise<{ ok: boolean; message: string }>;
   updateUserRole: (

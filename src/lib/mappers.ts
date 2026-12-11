@@ -5,6 +5,7 @@ export function mapMemberRow(row: any, includePrivate: boolean): MemberProfile {
   return {
     id: row.id,
     memberNumber: Number(row.member_number),
+    staffCode: row.staff_code ?? undefined,
     gender: row.gender,
     displayCode: row.display_code,
     role: row.role,
