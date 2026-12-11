@@ -52,23 +52,62 @@ function AuthPageContent() {
     message: string;
   } | null>(null);
 
-  // Step 1: 11 Syarat + Follow IG + Gender
+  // Step 1: Syarat Pendaftaran + Follow IG + Gender
   const [gender, setGender] = useState<Gender>("IKHWAN");
   const [syaratAgreed, setSyaratAgreed] = useState(false);
   const [igProofName, setIgProofName] = useState("");
   const [socialUsername, setSocialUsername] = useState("");
+  const [step1Error, setStep1Error] = useState<string | null>(null);
 
-  // Step 2: 15 Pertanyaan Seleksi
+  // Step 2: Seleksi Manhaj
   const [selectionAnswers, setSelectionAnswers] = useState<string[]>(
     PERTANYAAN_SELEKSI_AP.map(() => "")
   );
+  const [step2Error, setStep2Error] = useState<string | null>(null);
 
-  // Step 3: CV 5 Bagian Resmi AP
+  // Step 3: Tulis CV
   const [customMemberNumber, setCustomMemberNumber] = useState("");
   const [fullName, setFullName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [photoProofName, setPhotoProofName] = useState("");
   const [regError, setRegError] = useState<string | null>(null);
+
+  const isStep1Complete =
+    socialUsername.trim().length >= 3 &&
+    igProofName.trim().length > 0 &&
+    syaratAgreed;
+  const answeredCount = selectionAnswers.filter((a) => a.trim().length > 0).length;
+  const isStep2Complete = answeredCount === PERTANYAAN_SELEKSI_AP.length;
+
+  const handleNextFromStep1 = () => {
+    if (socialUsername.trim().length < 3) {
+      setStep1Error("Mohon isi username Instagram akun utama Anda terlebih dahulu.");
+      return;
+    }
+    if (!igProofName.trim()) {
+      setStep1Error("Mohon unggah file screenshot bukti follow @akadprojectid terlebih dahulu.");
+      return;
+    }
+    if (!syaratAgreed) {
+      setStep1Error("Mohon centang persetujuan 11 syarat pendaftaran terlebih dahulu.");
+      return;
+    }
+    setStep1Error(null);
+    setRegStep(2);
+  };
+
+  const handleNextFromStep2 = () => {
+    const firstEmptyIdx = selectionAnswers.findIndex((a) => !a.trim());
+    if (firstEmptyIdx !== -1) {
+      setStep2Error(
+        `Pertanyaan nomor ${firstEmptyIdx + 1} belum dijawab. Seluruh 15 pertanyaan Seleksi Manhaj wajib diisi sebelum melanjutkan ke Tulis CV.`
+      );
+      return;
+    }
+    setStep2Error(null);
+    setRegStep(3);
+  };
   const [birthPlaceDate, setBirthPlaceDate] = useState("");
   const [age, setAge] = useState("25");
   const [maritalStatus, setMaritalStatus] = useState("Lajang");
@@ -137,6 +176,20 @@ function AuthPageContent() {
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isStep1Complete) {
+      setRegStep(1);
+      setStep1Error("Lengkapi Tahap 1 (Syarat Pendaftaran) terlebih dahulu.");
+      return;
+    }
+    if (!isStep2Complete) {
+      setRegStep(2);
+      setStep2Error("Lengkapi seluruh 15 pertanyaan Seleksi Manhaj terlebih dahulu.");
+      return;
+    }
+    if (!photoProofName.trim()) {
+      setRegError("Mohon unggah file foto diri Anda terlebih dahulu (sesuai Syarat No. 6).");
+      return;
+    }
     setSubmitting(true);
     setRegError(null);
     const res = await registerNewMember({
@@ -217,8 +270,8 @@ function AuthPageContent() {
           Pendaftaran Member, Seleksi Manhaj & Aktivasi No. ID Lama
         </h1>
         <p className="mt-1 text-sm text-stone-600">
-          Mengikuti alur resmi Akad Project: 11 Syarat Daftar, 15 Pertanyaan
-          Seleksi, dan Format CV 5 Bagian.
+          Mengikuti alur resmi Akad Project secara berurutan: Syarat
+          Pendaftaran → Seleksi Manhaj → Tulis CV.
         </p>
       </div>
 
@@ -260,26 +313,39 @@ function AuthPageContent() {
       {/* TAB 1: Registrasi 3 Tahap */}
       {tab === "register" && (
         <div className="space-y-5 rounded-3xl border border-[#e6dff0] bg-white p-6 shadow-xs sm:p-8">
-          {/* Stepper Indicator */}
+          {/* Stepper Indicator — Berurutan 1 → 2 → 3 (tidak bisa lompat ke depan) */}
           <div className="grid grid-cols-3 gap-2 border-b border-stone-100 pb-4 text-center text-xs font-semibold">
             {[
-              { step: 1 as const, title: "1. 11 Syarat & IG" },
-              { step: 2 as const, title: "2. 15 Seleksi Manhaj" },
-              { step: 3 as const, title: "3. CV 5 Bagian" },
-            ].map((s) => (
-              <button
-                key={s.step}
-                type="button"
-                onClick={() => setRegStep(s.step)}
-                className={`rounded-xl py-2 transition ${
-                  regStep === s.step
-                    ? "bg-purple-50 text-[#5b3e82] ring-1 ring-[#5b3e82]"
-                    : "bg-stone-50 text-stone-500"
-                }`}
-              >
-                {s.title}
-              </button>
-            ))}
+              { step: 1 as const, title: "1. Syarat Pendaftaran", unlocked: true },
+              { step: 2 as const, title: "2. Seleksi Manhaj", unlocked: isStep1Complete },
+              {
+                step: 3 as const,
+                title: "3. Tulis CV",
+                unlocked: isStep1Complete && isStep2Complete,
+              },
+            ].map((s) => {
+              const isCurrent = regStep === s.step;
+              const isDone = regStep > s.step;
+              return (
+                <button
+                  key={s.step}
+                  type="button"
+                  disabled={!s.unlocked}
+                  onClick={() => {
+                    if (s.unlocked) setRegStep(s.step);
+                  }}
+                  className={`rounded-xl px-2 py-2.5 transition ${
+                    isCurrent
+                      ? "bg-[#5b3e82] text-white shadow-xs"
+                      : isDone
+                        ? "bg-purple-50 text-[#5b3e82] ring-1 ring-[#d6c8e8]"
+                        : "cursor-not-allowed bg-stone-100 text-stone-400"
+                  }`}
+                >
+                  {isDone ? `✓ ${s.title}` : s.title}
+                </button>
+              );
+            })}
           </div>
 
           {/* STEP 1: 11 Syarat Daftar + Follow IG + Gender */}
@@ -369,14 +435,20 @@ function AuthPageContent() {
                 </span>
               </label>
 
+              {step1Error && (
+                <div className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{step1Error}</span>
+                </div>
+              )}
+
               <div className="flex justify-end">
                 <button
                   type="button"
-                  disabled={!syaratAgreed}
-                  onClick={() => setRegStep(2)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b3e82] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69] disabled:opacity-40"
+                  onClick={handleNextFromStep1}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b3e82] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69]"
                 >
-                  Lanjut ke 15 Pertanyaan Seleksi
+                  Lanjut ke Seleksi Manhaj
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
@@ -386,10 +458,14 @@ function AuthPageContent() {
           {/* STEP 2: 15 Pertanyaan Seleksi Member */}
           {regStep === 2 && (
             <div className="space-y-4">
-              <div className="rounded-xl bg-amber-50 p-3.5 text-xs text-amber-950">
-                <strong>Form Seleksi Member (15 Pertanyaan Manhaj):</strong>{" "}
-                Mohon jawab dengan benar & jujur. Jawaban akan ditinjau oleh
-                Admin/Musyrif sesama gender.
+              <div className="flex items-center justify-between rounded-xl bg-amber-50 p-3.5 text-xs text-amber-950">
+                <div>
+                  <strong>Seleksi Manhaj:</strong> Seluruh 15 pertanyaan wajib
+                  dijawab dengan benar & jujur sebelum lanjut ke tahap Tulis CV.
+                </div>
+                <span className="ml-3 shrink-0 rounded-lg bg-white px-2.5 py-1 font-bold text-[#5b3e82]">
+                  {answeredCount} / {PERTANYAAN_SELEKSI_AP.length}
+                </span>
               </div>
 
               <div className="max-h-[460px] space-y-3 overflow-y-auto pr-1">
@@ -416,6 +492,13 @@ function AuthPageContent() {
                 ))}
               </div>
 
+              {step2Error && (
+                <div className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{step2Error}</span>
+                </div>
+              )}
+
               <div className="flex justify-between pt-2">
                 <button
                   type="button"
@@ -426,10 +509,10 @@ function AuthPageContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRegStep(3)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b3e82] px-5 py-2.5 text-xs font-semibold text-white"
+                  onClick={handleNextFromStep2}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b3e82] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69]"
                 >
-                  Lanjut ke Form CV 5 Bagian
+                  Lanjut ke Tulis CV
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
@@ -541,6 +624,7 @@ function AuthPageContent() {
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
+                    required
                     type="number"
                     value={heightCm}
                     onChange={(e) => setHeightCm(e.target.value)}
@@ -548,6 +632,7 @@ function AuthPageContent() {
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     type="number"
                     value={weightKg}
                     onChange={(e) => setWeightKg(e.target.value)}
@@ -555,12 +640,14 @@ function AuthPageContent() {
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     value={physicalTraits}
                     onChange={(e) => setPhysicalTraits(e.target.value)}
                     placeholder="Ciri Fisik (misal: kulit sawo matang, berkacamata)"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
                   />
                   <input
+                    required
                     value={medicalHistory}
                     onChange={(e) => setMedicalHistory(e.target.value)}
                     placeholder="Riwayat Penyakit yang Relevan (atau 'Tidak ada')"
@@ -592,24 +679,28 @@ function AuthPageContent() {
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
+                    required
                     value={quranReading}
                     onChange={(e) => setQuranReading(e.target.value)}
                     placeholder="Bacaan Al-Qur'an (misal: Lancar / tahsin)"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     value={quranMemorization}
                     onChange={(e) => setQuranMemorization(e.target.value)}
                     placeholder="Hafalan Al-Qur'an"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     value={salafDuration}
                     onChange={(e) => setSalafDuration(e.target.value)}
                     placeholder="Lama Belajar Manhaj Salaf (misal: 5 tahun / sejak 2024)"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     value={syariAppearance}
                     onChange={(e) => setSyariAppearance(e.target.value)}
                     placeholder={
@@ -620,6 +711,7 @@ function AuthPageContent() {
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     value={asatidzahReference}
                     onChange={(e) => setAsatidzahReference(e.target.value)}
                     placeholder="Ustadz Rujukan (min. 3 ustadz)"
@@ -635,18 +727,21 @@ function AuthPageContent() {
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
+                    required
                     value={childOrder}
                     onChange={(e) => setChildOrder(e.target.value)}
                     placeholder="Anak ke-... dari ... bersaudara"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     value={parentsDomicile}
                     onChange={(e) => setParentsDomicile(e.target.value)}
                     placeholder="Domisili Orang Tua"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
                   />
                   <input
+                    required
                     value={mainActivities}
                     onChange={(e) => setMainActivities(e.target.value)}
                     placeholder="Kesibukan Utama Sekarang"
@@ -685,6 +780,7 @@ function AuthPageContent() {
                     />
                   )}
                   <textarea
+                    required
                     rows={2}
                     value={marriageVision}
                     onChange={(e) => setMarriageVision(e.target.value)}
@@ -710,6 +806,7 @@ function AuthPageContent() {
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <textarea
+                    required
                     rows={2}
                     value={partnerCriteria}
                     onChange={(e) => setPartnerCriteria(e.target.value)}
@@ -719,6 +816,7 @@ function AuthPageContent() {
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
                   />
                   <input
+                    required
                     value={marriageTarget}
                     onChange={(e) => setMarriageTarget(e.target.value)}
                     placeholder="Target Menikah (misal: 2027 / tahun depan)"
@@ -736,12 +834,14 @@ function AuthPageContent() {
                     </label>
                   )}
                   <input
+                    required
                     value={fiveStrengths}
                     onChange={(e) => setFiveStrengths(e.target.value)}
                     placeholder="5 Kelebihan Diri"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
                   />
                   <input
+                    required
                     value={weaknesses}
                     onChange={(e) => setWeaknesses(e.target.value)}
                     placeholder="Kekurangan / Sifat yang Sedang Diperbaiki"
@@ -751,10 +851,31 @@ function AuthPageContent() {
                     rows={2}
                     value={additionalNotes}
                     onChange={(e) => setAdditionalNotes(e.target.value)}
-                    placeholder="Hal Lain yang Ingin Disampaikan"
+                    placeholder="Hal Lain yang Ingin Disampaikan (Opsional)"
                     className="rounded-xl border border-stone-300 px-3 py-2 text-xs sm:col-span-2"
                   />
                 </div>
+              </div>
+
+              {/* Upload Foto Diri Wajib (Syarat No. 6) */}
+              <div className="space-y-2 rounded-2xl border border-purple-200 bg-[#f5f2f9] p-4">
+                <label className="block text-xs font-bold text-[#5b3e82]">
+                  Unggah Foto Diri (Wajib — Sesuai Syarat No. 6, Privasi Terjaga)
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-stone-300 bg-white px-3.5 py-2.5 text-xs text-stone-700 hover:border-[#5b3e82]">
+                  <Upload className="h-4 w-4 text-[#5b3e82]" />
+                  <span className="truncate">
+                    {photoProofName || "Pilih file foto diri (JPG/PNG)"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) =>
+                      setPhotoProofName(e.target.files?.[0]?.name ?? "")
+                    }
+                  />
+                </label>
               </div>
 
               {regError && (
