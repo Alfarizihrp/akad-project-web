@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -13,16 +12,13 @@ import {
   UserPlus,
   CheckCircle2,
   Home,
-  KeyRound,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
-import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated, currentUser, logout, toast } = useAkad();
-  const [showChangePass, setShowChangePass] = useState(false);
 
   const isAdmin = currentUser.role !== "MEMBER";
 
@@ -116,14 +112,6 @@ export function Navbar() {
                   )}
                 </div>
                 <button
-                  onClick={() => setShowChangePass(true)}
-                  title="Ganti Kata Sandi"
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#e6dff0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5b3e82] transition hover:bg-purple-50"
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Ganti Sandi</span>
-                </button>
-                <button
                   onClick={handleLogout}
                   className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-600 transition hover:bg-red-50 hover:text-red-700"
                 >
@@ -135,10 +123,6 @@ export function Navbar() {
           )}
         </div>
       </header>
-
-      {showChangePass && (
-        <ChangePasswordModal onClose={() => setShowChangePass(false)} />
-      )}
 
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-2.5 rounded-xl border border-purple-200/20 bg-[#5b3e82] px-4 py-3 text-sm font-medium text-white shadow-lg">

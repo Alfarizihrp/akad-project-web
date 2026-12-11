@@ -39,10 +39,19 @@ function AuthPageContent() {
   const [regStep, setRegStep] = useState<1 | 2 | 3>(1);
   const [submitting, setSubmitting] = useState(false);
 
-  // State Login Resmi
+  // State Login Resmi & Lupa Sandi
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotId, setForgotId] = useState("");
+  const [forgotWa, setForgotWa] = useState("");
+  const [forgotNewPass, setForgotNewPass] = useState("");
+  const [forgotConfirmPass, setForgotConfirmPass] = useState("");
+  const [forgotResult, setForgotResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   // State Klaim Akun Lama
   const [legacyId, setLegacyId] = useState("");
@@ -161,6 +170,55 @@ function AuthPageContent() {
       return;
     }
     router.push(res.isAdmin ? "/admin" : "/katalog");
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotResult(null);
+    if (forgotNewPass.length < 6) {
+      setForgotResult({
+        ok: false,
+        message: "Kata sandi baru minimal 6 karakter.",
+      });
+      return;
+    }
+    if (forgotNewPass !== forgotConfirmPass) {
+      setForgotResult({
+        ok: false,
+        message: "Konfirmasi kata sandi baru tidak cocok.",
+      });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: forgotId,
+          whatsapp: forgotWa,
+          newPassword: forgotNewPass,
+        }),
+      });
+      const data = await res.json();
+      setForgotResult({
+        ok: Boolean(data.ok),
+        message: data.message || "Gagal mengatur ulang kata sandi.",
+      });
+      if (data.ok) {
+        setLoginIdentifier(forgotId);
+        setLoginPassword("");
+        setForgotNewPass("");
+        setForgotConfirmPass("");
+      }
+    } catch {
+      setForgotResult({
+        ok: false,
+        message: "Terjadi gangguan jaringan. Silakan coba lagi.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleClaim = async (e: React.FormEvent) => {
@@ -1020,6 +1078,19 @@ function AuthPageContent() {
                 onChange={setLoginPassword}
                 placeholder="Masukkan kata sandi akun Anda"
               />
+              <div className="mt-1.5 text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotId(loginIdentifier);
+                    setForgotResult(null);
+                    setShowForgotModal(true);
+                  }}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                >
+                  Lupa kata sandi?
+                </button>
+              </div>
             </div>
 
             {loginError && (
@@ -1036,6 +1107,113 @@ function AuthPageContent() {
             >
               {submitting ? "Memeriksa Akun..." : "Masuk"}
             </button>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Lupa Kata Sandi */}
+      {showForgotModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleForgotSubmit}
+            className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6 shadow-xl"
+          >
+            <div>
+              <h2 className="text-base font-bold text-stone-900">
+                Reset Kata Sandi
+              </h2>
+              <p className="mt-1 text-xs text-stone-500">
+                Masukkan No. ID / Kode Staff beserta Nomor WhatsApp terdaftar
+                untuk membuat kata sandi baru.
+              </p>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-semibold text-stone-700">
+                  No. ID atau Kode Staff
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={forgotId}
+                  onChange={(e) => setForgotId(e.target.value)}
+                  placeholder="Contoh: 1343 atau SA-01"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-[#5b3e82] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-stone-700">
+                  Nomor WhatsApp Terdaftar
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={forgotWa}
+                  onChange={(e) => setForgotWa(e.target.value)}
+                  placeholder="Contoh: 08xxxxxxxxxx"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-[#5b3e82] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-stone-700">
+                  Kata Sandi Baru (Min. 6 karakter)
+                </label>
+                <PasswordInput
+                  required
+                  minLength={6}
+                  value={forgotNewPass}
+                  onChange={setForgotNewPass}
+                  placeholder="Buat kata sandi baru"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-stone-700">
+                  Ulangi Kata Sandi Baru
+                </label>
+                <PasswordInput
+                  required
+                  minLength={6}
+                  value={forgotConfirmPass}
+                  onChange={setForgotConfirmPass}
+                  placeholder="Ketik ulang kata sandi baru"
+                />
+              </div>
+            </div>
+
+            {forgotResult && (
+              <div
+                className={`flex items-start gap-2 rounded-xl p-3 text-xs font-medium ${
+                  forgotResult.ok
+                    ? "bg-emerald-50 text-emerald-900"
+                    : "bg-red-50 text-red-800"
+                }`}
+              >
+                {forgotResult.ok ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                )}
+                <span>{forgotResult.message}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(false)}
+                className="rounded-xl px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+              >
+                Tutup
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-xl bg-[#5b3e82] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#482f69] disabled:opacity-50"
+              >
+                {submitting ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
+              </button>
+            </div>
           </form>
         </div>
       )}
