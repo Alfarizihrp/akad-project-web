@@ -1,7 +1,11 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { getSessionMemberId, normalizeWhatsapp } from "@/lib/auth-session";
+import {
+  getSessionMemberId,
+  hashPassword,
+  normalizeWhatsapp,
+} from "@/lib/auth-session";
 
 const CONTACT_REGEX =
   /(\+62|628|08)[0-9\-\s]{7,14}|@[a-zA-Z0-9_.]{3,}|wa\.me|t\.me|instagram\.com/i;
@@ -372,6 +376,130 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: true,
           message: "Blacklist internal tersimpan (tanpa menyebar CV).",
+        });
+      }
+
+      case "CREATE_ADMIN": {
+        if (me.role !== "SUPER_ADMIN") {
+          return NextResponse.json(
+            { ok: false, message: "Hanya Super Admin yang dapat menambah admin baru." },
+            { status: 403 }
+          );
+        }
+        const wa = normalizeWhatsapp(String(payload.whatsapp || ""));
+        const pass = String(payload.password || "");
+        const role =
+          payload.role === "ADMIN_AKHWAT" ||
+          payload.role === "ADMIN_IKHWAN" ||
+          payload.role === "SUPER_ADMIN"
+            ? payload.role
+            : "ADMIN_IKHWAN";
+        const gender = role === "ADMIN_AKHWAT" ? "AKHWAT" : "IKHWAN";
+
+        if (wa.length < 10) {
+          return NextResponse.json({
+            ok: false,
+            message: "Nomor WhatsApp admin tidak valid.",
+          });
+        }
+        if (pass.length < 6) {
+          return NextResponse.json({
+            ok: false,
+            message: "Kata sandi admin minimal 6 karakter.",
+          });
+        }
+
+        const { data: dupWa } = await supabase
+          .from("members")
+          .select("id")
+          .eq("whatsapp_number", wa)
+          .maybeSingle();
+        if (dupWa) {
+          return NextResponse.json({
+            ok: false,
+            message: "Nomor WhatsApp tersebut sudah terdaftar di sistem.",
+          });
+        }
+
+        const customNum = payload.memberNumber
+          ? Number(String(payload.memberNumber).replace(/\D/g, ""))
+          : null;
+
+        const insertAdmin: Record<string, unknown> = {
+          gender,
+          role,
+          full_name: String(payload.fullName || "Admin Akad Project"),
+          whatsapp_number: wa,
+          password_hash: hashPassword(pass),
+          claim_status: "ACTIVE",
+          is_verified: true,
+          tier: "PREMIUM",
+          availability: "JEDA",
+          joined_this_week: false,
+          age: 30,
+          domicile_city: "Indonesia",
+          domicile_province: "Indonesia",
+          marital_status: "Admin AP",
+          education: "-",
+          occupation_sector: "Tim Admin & Musyrif Akad Project",
+          manhaj_summary: "Tim Pengelola @akadprojectid",
+          partner_criteria: "-",
+        };
+        if (customNum && customNum > 0) {
+          insertAdmin.member_number = customNum;
+        }
+
+        const { data: created, error } = await supabase
+          .from("members")
+          .insert(insertAdmin)
+          .select("display_code, role")
+          .single();
+
+        if (error || !created) {
+          return NextResponse.json({
+            ok: false,
+            message: error?.message || "Gagal membuat akun admin.",
+          });
+        }
+
+        return NextResponse.json({
+          ok: true,
+          message: `Akun ${created.role} (${created.display_code}) berhasil dibuat!`,
+        });
+      }
+
+      case "UPDATE_USER_ROLE": {
+        if (me.role !== "SUPER_ADMIN") {
+          return NextResponse.json(
+            { ok: false, message: "Hanya Super Admin yang dapat mengubah peran." },
+            { status: 403 }
+          );
+        }
+        if (payload.memberId === me.id) {
+          return NextResponse.json({
+            ok: false,
+            message: "Anda tidak dapat mengubah peran akun sendiri.",
+          });
+        }
+        const nextRole = payload.role;
+        if (
+          !["MEMBER", "ADMIN_IKHWAN", "ADMIN_AKHWAT", "SUPER_ADMIN"].includes(
+            nextRole
+          )
+        ) {
+          return NextResponse.json({ ok: false, message: "Peran tidak valid." });
+        }
+        await supabase
+          .from("members")
+          .update({
+            role: nextRole,
+            is_verified: true,
+            availability: nextRole === "MEMBER" ? "TERSEDIA" : "JEDA",
+          })
+          .eq("id", payload.memberId);
+        return NextResponse.json({
+          ok: true,
+          message: `Peran berhasil diperbarui menjadi ${nextRole}.`,
         });
       }
 

@@ -177,6 +177,17 @@ interface AkadContextValue {
   // Admin Tools
   reviewSelection: (memberId: string, approve: boolean) => Promise<void>;
   recordViolationStrike: (memberId: string) => Promise<void>;
+  createAdminAccount: (input: {
+    fullName: string;
+    whatsapp: string;
+    password: string;
+    role: "ADMIN_IKHWAN" | "ADMIN_AKHWAT" | "SUPER_ADMIN";
+    memberNumber?: string;
+  }) => Promise<{ ok: boolean; message: string }>;
+  updateUserRole: (
+    memberId: string,
+    role: "MEMBER" | "ADMIN_IKHWAN" | "ADMIN_AKHWAT" | "SUPER_ADMIN"
+  ) => Promise<void>;
   updateBankAccount: (next: BankAccountSetting) => Promise<void>;
   blacklistMemberInternal: (memberId: string) => Promise<void>;
   importLegacyCsv: (
@@ -424,6 +435,22 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
     if (data.message) showToast(data.message);
   };
 
+  const createAdminAccount: AkadContextValue["createAdminAccount"] = async (
+    input
+  ) => {
+    const data = await callAction("CREATE_ADMIN", input);
+    if (data.message) showToast(data.message);
+    return { ok: Boolean(data.ok), message: data.message || "" };
+  };
+
+  const updateUserRole: AkadContextValue["updateUserRole"] = async (
+    memberId,
+    role
+  ) => {
+    const data = await callAction("UPDATE_USER_ROLE", { memberId, role });
+    if (data.message) showToast(data.message);
+  };
+
   const updateBankAccount = async (next: BankAccountSetting) => {
     const data = await callAction("UPDATE_BANK", {
       bank: next.bank,
@@ -483,6 +510,8 @@ export function AkadProvider({ children }: { children: React.ReactNode }) {
         bookConsultation,
         reviewSelection,
         recordViolationStrike,
+        createAdminAccount,
+        updateUserRole,
         updateBankAccount,
         blacklistMemberInternal,
         importLegacyCsv,

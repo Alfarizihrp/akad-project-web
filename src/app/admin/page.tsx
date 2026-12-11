@@ -12,12 +12,14 @@ import {
   CreditCard,
   Users,
   FileCheck,
+  UserCog,
 } from "lucide-react";
 import { useAkad } from "@/context/AkadContext";
 import { AuthGuard } from "@/components/AuthGuard";
 
 function AdminContent() {
   const {
+    currentUser,
     members,
     sessions,
     payments,
@@ -28,6 +30,8 @@ function AdminContent() {
     verifyPayment,
     reviewSelection,
     recordViolationStrike,
+    createAdminAccount,
+    updateUserRole,
     updateBankAccount,
     blacklistMemberInternal,
     importLegacyCsv,
@@ -35,9 +39,16 @@ function AdminContent() {
   } = useAkad();
 
   const [csvText, setCsvText] = useState("");
+  const [adminName, setAdminName] = useState("");
+  const [adminWa, setAdminWa] = useState("");
+  const [adminPass, setAdminPass] = useState("");
+  const [adminRole, setAdminRole] = useState<
+    "ADMIN_IKHWAN" | "ADMIN_AKHWAT" | "SUPER_ADMIN"
+  >("ADMIN_IKHWAN");
+  const [adminCustomId, setAdminCustomId] = useState("");
 
   const [tab, setTab] = useState<
-    "weekly" | "selection" | "payments" | "mediation" | "migration"
+    "weekly" | "selection" | "payments" | "mediation" | "admins" | "migration"
   >("weekly");
   const [targetGroup, setTargetGroup] = useState<"GRUP_IKHWAN" | "GRUP_AKHWAT">(
     "GRUP_IKHWAN"
@@ -187,6 +198,11 @@ function AdminContent() {
             id: "mediation" as const,
             label: `Mediasi & Blacklist (${sessions.length})`,
             icon: Users,
+          },
+          {
+            id: "admins" as const,
+            label: "Tim Admin",
+            icon: UserCog,
           },
           {
             id: "migration" as const,
@@ -493,6 +509,161 @@ function AdminContent() {
                 Terdaftar di Blacklist Internal: {blacklistedCodes.join(", ")}
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 3B: Tambah & Kelola Tim Admin (Khusus SUPER_ADMIN) */}
+      {tab === "admins" && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const res = await createAdminAccount({
+                fullName: adminName,
+                whatsapp: adminWa,
+                password: adminPass,
+                role: adminRole,
+                memberNumber: adminCustomId.trim() || undefined,
+              });
+              if (res.ok) {
+                setAdminName("");
+                setAdminWa("");
+                setAdminPass("");
+                setAdminCustomId("");
+              }
+            }}
+            className="space-y-4 rounded-3xl border border-[#e6dff0] bg-white p-6"
+          >
+            <h2 className="flex items-center gap-2 text-base font-bold text-stone-900">
+              <UserCog className="h-4 w-4 text-[#5b3e82]" />
+              Tambah Admin / Musyrif Baru
+            </h2>
+            {currentUser.role !== "SUPER_ADMIN" ? (
+              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-950">
+                Hanya <strong>Super Admin</strong> yang dapat menambahkan atau
+                mengubah peran tim Admin.
+              </p>
+            ) : (
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="mb-1 block font-semibold text-stone-700">
+                    Nama Lengkap Admin
+                  </label>
+                  <input
+                    required
+                    value={adminName}
+                    onChange={(e) => setAdminName(e.target.value)}
+                    placeholder="Contoh: Musyrifah Ummu Aisyah"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-stone-700">
+                    Peran & Pembagian Gender
+                  </label>
+                  <select
+                    value={adminRole}
+                    onChange={(e) =>
+                      setAdminRole(
+                        e.target.value as
+                          | "ADMIN_IKHWAN"
+                          | "ADMIN_AKHWAT"
+                          | "SUPER_ADMIN"
+                      )
+                    }
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  >
+                    <option value="ADMIN_IKHWAN">
+                      Admin / Musyrif Ikhwan
+                    </option>
+                    <option value="ADMIN_AKHWAT">
+                      Admin / Musyrifah Akhwat
+                    </option>
+                    <option value="SUPER_ADMIN">Super Admin (Akses Penuh)</option>
+                  </select>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-stone-700">
+                      Nomor WhatsApp Login
+                    </label>
+                    <input
+                      required
+                      value={adminWa}
+                      onChange={(e) => setAdminWa(e.target.value)}
+                      placeholder="08xxxxxxxxxx"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-stone-700">
+                      No. ID (Opsional)
+                    </label>
+                    <input
+                      value={adminCustomId}
+                      onChange={(e) => setAdminCustomId(e.target.value)}
+                      placeholder="Kosongkan untuk otomatis"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-stone-700">
+                    Kata Sandi Awal (Min. 6 karakter)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={adminPass}
+                    onChange={(e) => setAdminPass(e.target.value)}
+                    placeholder="Kata sandi login admin"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#5b3e82] py-2.5 text-xs font-semibold text-white transition hover:bg-[#482f69]"
+                >
+                  Buat Akun Admin Baru
+                </button>
+              </div>
+            )}
+          </form>
+
+          <section className="space-y-3 rounded-3xl border border-[#e6dff0] bg-white p-6">
+            <h2 className="text-base font-bold text-stone-900">
+              Daftar Tim Admin Aktif
+            </h2>
+            <div className="space-y-2.5">
+              {members
+                .filter((m) => m.role !== "MEMBER")
+                .map((adm) => (
+                  <div
+                    key={adm.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-[#f5f2f9] px-3.5 py-2.5 text-xs"
+                  >
+                    <div>
+                      <div className="font-bold text-[#5b3e82]">
+                        {adm.displayCode} — {adm.fullName}
+                      </div>
+                      <div className="text-stone-500">
+                        Peran: <strong>{adm.role}</strong> • WA: {adm.whatsapp}
+                      </div>
+                    </div>
+                    {currentUser.role === "SUPER_ADMIN" &&
+                      adm.id !== currentUser.id && (
+                        <button
+                          onClick={() => updateUserRole(adm.id, "MEMBER")}
+                          className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                        >
+                          Copot Admin
+                        </button>
+                      )}
+                  </div>
+                ))}
+            </div>
           </section>
         </div>
       )}
