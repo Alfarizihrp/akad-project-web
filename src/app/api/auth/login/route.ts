@@ -6,9 +6,23 @@ import {
   verifyPassword,
 } from "@/lib/auth-session";
 import { mapMemberRow } from "@/lib/mappers";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`login:${ip}`, 5, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      const mins = Math.ceil(limit.retryAfterSec / 60);
+      return NextResponse.json(
+        {
+          ok: false,
+          message: `Terlalu banyak percobaan login. Silakan coba lagi dalam ${mins} menit.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const { identifier, password } = await req.json();
     const raw = String(identifier || "").trim();
     const pass = String(password || "");

@@ -6,9 +6,23 @@ import {
   setSessionCookie,
 } from "@/lib/auth-session";
 import { mapMemberRow } from "@/lib/mappers";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`register:${ip}`, 3, 30 * 60 * 1000);
+    if (!limit.allowed) {
+      const mins = Math.ceil(limit.retryAfterSec / 60);
+      return NextResponse.json(
+        {
+          ok: false,
+          message: `Batas pendaftaran dari jaringan ini tercapai. Silakan coba lagi dalam ${mins} menit.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const supabase = getSupabaseAdmin();
 

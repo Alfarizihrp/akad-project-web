@@ -6,9 +6,23 @@ import {
   setSessionCookie,
 } from "@/lib/auth-session";
 import { mapMemberRow } from "@/lib/mappers";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`claim:${ip}`, 5, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      const mins = Math.ceil(limit.retryAfterSec / 60);
+      return NextResponse.json(
+        {
+          ok: false,
+          message: `Terlalu banyak percobaan aktivasi. Silakan coba lagi dalam ${mins} menit.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const { memberNumber, whatsapp, password } = await req.json();
     const num = Number(String(memberNumber || "").replace(/\D/g, ""));
     const wa = normalizeWhatsapp(String(whatsapp || ""));
